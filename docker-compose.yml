@@ -1,0 +1,13 @@
+# Solo la base de datos, para desarrollo local.
+services:
+  db:
+    image: postgres:16
+    ports: ['127.0.0.1:5432:5432']
+    environment:
+      POSTGRES_USER: gusgear
+      POSTGRES_PASSWORD: gusgear
+      POSTGRES_DB: gusgear
+    volumes: ['db:/var/lib/postgresql/data']
+
+volumes:
+  db:

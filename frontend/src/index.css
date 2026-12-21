@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+
+@layer base {
+  body {
+    @apply bg-stone-50 text-stone-900 antialiased;
+  }
+  button {
+    @apply cursor-pointer disabled:cursor-default;
+  }
+}

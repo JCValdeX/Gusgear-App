@@ -1,0 +1,32 @@
+[project]
+name = "gusgear-backend"
+version = "0.1.0"
+description = "API de GusgearApp: negocios, usuarios y roles"
+requires-python = ">=3.11"
+dependencies = [
+    "alembic>=1.20,<2",
+    "email-validator>=2.4,<3",
+    "fastapi>=0.168,<0.169",
+    "psycopg[binary]>=3.3,<4",
+    "pwdlib[argon2]>=0.4,<0.5",
+    "pydantic-settings>=2.16,<3",
+    "sqlalchemy>=2.1,<2.2",
+    "tzdata",
+    "uvicorn>=0.58,<0.59",
+]
+
+[dependency-groups]
+dev = ["httpx2", "pytest>=9.2", "ruff>=0.17"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

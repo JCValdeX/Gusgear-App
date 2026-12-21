@@ -1,0 +1,147 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import select
+
+from app.models import Invitation, Role
+from tests.conftest import PASSWORD
+
+
+@pytest.fixture
+def tacos(add_user, add_business):
+    return add_business("Tacos Ana", {add_user("ana@test.com"): Role.owner})
+
+
+@pytest.fixture
+def ana(tacos, login):
+    return login("ana@test.com")
+
+
+def token_of(invitation: dict) -> str:
+    return invitation["invite_url"].split("#")[1]
+
+
+def invite(client, business, email="caja@test.com", role="cashier") -> dict:
+    response = client.post(
+        f"/api/businesses/{business.id}/invitations", json={"email": email, "role": role}
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_admin_creates_business_and_owner_joins(add_user, login, new_client):
+    add_user("admin@test.com", admin=True)
+    admin = login("admin@test.com")
+    created = admin.post(
+        "/api/admin/businesses", json={"name": "Café Ñandú", "owner_email": "Eva@test.com"}
+    ).json()
+    assert created["business"]["slug"] == "cafe-nandu"
+    assert created["invitation"]["invite_url"].startswith("http://app.test/invitacion#")
+
+    eva = new_client()
+    token = token_of(created["invitation"])
+    preview = eva.post("/api/invitations/preview", json={"token": token}).json()
+    assert preview == {
+        "business_id": created["business"]["id"],
+        "business_name": "Café Ñandú",
+        "email": "eva@test.com",
+        "role": "owner",
+        "has_account": False,
+    }
+    accepted = eva.post(
+        "/api/invitations/accept", json={"token": token, "name": "Eva", "password": PASSWORD}
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["businesses"][0]["role"] == "owner"
+
+    listed = admin.get("/api/admin/businesses").json()[0]
+    assert [o["email"] for o in listed["owners"]] == ["eva@test.com"]
+    assert listed["pending_owner_invitations"] == []
+
+
+def test_only_admins_use_admin_routes(ana, client):
+    assert ana.get("/api/admin/businesses").status_code == 403
+    assert client.get("/api/admin/businesses").status_code == 401
+
+
+def test_same_name_gets_a_different_slug(add_user, login):
+    add_user("admin@test.com", admin=True)
+    admin = login("admin@test.com")
+    data = {"name": "Tacos", "owner_email": "a@test.com"}
+    slugs = {
+        admin.post("/api/admin/businesses", json=data).json()["business"]["slug"] for _ in range(2)
+    }
+    assert len(slugs) == 2
+
+
+def test_invitation_works_once(ana, tacos, new_client):
+    data = {"token": token_of(invite(ana, tacos)), "name": "Caja", "password": PASSWORD}
+    assert new_client().post("/api/invitations/accept", json=data).status_code == 200
+    assert new_client().post("/api/invitations/accept", json=data).status_code == 404
+
+
+def test_new_invitation_replaces_the_previous_one(ana, tacos, client):
+    first, second = invite(ana, tacos), invite(ana, tacos)
+    old = client.post("/api/invitations/preview", json={"token": token_of(first)})
+    new = client.post("/api/invitations/preview", json={"token": token_of(second)})
+    assert (old.status_code, new.status_code) == (404, 200)
+
+
+def test_expired_and_cancelled_invitations_fail(ana, tacos, client, db):
+    expired, cancelled = invite(ana, tacos, "a@test.com"), invite(ana, tacos, "b@test.com")
+    row = db.scalar(select(Invitation).where(Invitation.email == "a@test.com"))
+    row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.commit()
+    ana.delete(f"/api/businesses/{tacos.id}/invitations/{cancelled['id']}")
+    for invitation in (expired, cancelled):
+        response = client.post("/api/invitations/preview", json={"token": token_of(invitation)})
+        assert response.status_code == 404
+
+
+def test_existing_account_must_prove_its_password(ana, tacos, add_user, client):
+    add_user("caja@test.com")
+    token = token_of(invite(ana, tacos))
+    wrong = client.post("/api/invitations/accept", json={"token": token, "password": "otra-clave"})
+    assert wrong.status_code == 401
+    right = client.post("/api/invitations/accept", json={"token": token, "password": PASSWORD})
+    assert right.json()["businesses"][0]["role"] == "cashier"
+
+
+def test_new_account_needs_name_and_long_password(ana, tacos, client):
+    token = token_of(invite(ana, tacos))
+    for extra in ({"password": PASSWORD}, {"name": "Caja", "password": "corta"}):
+        response = client.post("/api/invitations/accept", json={"token": token, **extra})
+        assert response.status_code == 422
+
+
+def test_cannot_invite_someone_already_in_the_team(ana, tacos):
+    response = ana.post(
+        f"/api/businesses/{tacos.id}/invitations", json={"email": "ana@test.com", "role": "cashier"}
+    )
+    assert response.status_code == 409
+
+
+def test_last_owner_cannot_leave_or_be_demoted(ana, tacos):
+    ana_id = ana.get("/api/auth/me").json()["id"]
+    url = f"/api/businesses/{tacos.id}/members/{ana_id}"
+    assert ana.delete(url).status_code == 409
+    assert ana.put(url, json={"role": "cashier"}).status_code == 409
+
+
+def test_removed_member_loses_access_immediately(add_user, add_business, login):
+    owner, cashier = add_user("ana@test.com"), add_user("caja@test.com")
+    tacos = add_business("Tacos", {owner: Role.owner, cashier: Role.cashier})
+    caja = login("caja@test.com")
+    assert caja.get(f"/api/businesses/{tacos.id}").status_code == 200
+    login("ana@test.com").delete(f"/api/businesses/{tacos.id}/members/{cashier.id}")
+    assert caja.get(f"/api/businesses/{tacos.id}").status_code == 404
+
+
+def test_owner_updates_business_but_not_the_slug(ana, tacos):
+    data = {"name": "Tacos Doña Ana", "currency": "USD", "timezone": "America/Tijuana"}
+    updated = ana.put(f"/api/businesses/{tacos.id}", json=data).json()
+    assert updated == {"id": str(tacos.id), "slug": "tacos-ana", "role": "owner", **data}
+
+    for bad in ({"currency": "JPY"}, {"timezone": "Marte/Base"}, {"name": "  "}):
+        response = ana.put(f"/api/businesses/{tacos.id}", json=data | bad)
+        assert response.status_code == 422

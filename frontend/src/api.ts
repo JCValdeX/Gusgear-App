@@ -1,0 +1,69 @@
+export type Role = 'owner' | 'cashier'
+export type Currency = 'MXN' | 'USD'
+
+export type Me = {
+  id: string
+  email: string
+  name: string
+  is_platform_admin: boolean
+  businesses: { id: string; name: string; role: Role; is_active: boolean }[]
+}
+
+export type BusinessSettings = { name: string; currency: Currency; timezone: string }
+export type Business = BusinessSettings & { id: string; slug: string; role: Role }
+export type Member = { user_id: string; name: string; email: string; role: Role }
+export type Invitation = { id: string; email: string; role: Role; expires_at: string }
+export type CreatedInvitation = Invitation & { invite_url: string }
+
+export type InvitationPreview = {
+  business_id: string
+  business_name: string
+  email: string
+  role: Role
+  has_account: boolean
+}
+
+export type AdminBusiness = Omit<Business, 'role'> & {
+  is_active: boolean
+  created_at: string
+  owners: Member[]
+  pending_owner_invitations: Invitation[]
+}
+
+export const ROLE_NAMES: Record<Role, string> = { owner: 'Dueño', cashier: 'Cajero' }
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'No hay conexión. Revisa tu internet y vuelve a intentar')
+  }
+  if (response.status === 204) return undefined as T
+
+  const data = await response.json().catch(() => null)
+  if (response.ok) return data as T
+  // Los errores de validación de FastAPI llegan como lista, no como texto.
+  const detail =
+    typeof data?.detail === 'string'
+      ? data.detail
+      : response.status === 422
+        ? 'Revisa los datos: hay un campo vacío o mal escrito'
+        : 'Algo falló en el servidor. Vuelve a intentar'
+  throw new ApiError(response.status, detail)
+}
