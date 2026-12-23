@@ -12,7 +12,8 @@ from app.schemas import DetectedProduct
 
 log = logging.getLogger(__name__)
 
-MODEL = "claude-opus-5-5"
+# El modelo chico y barato basta para pasar un menú a una lista.
+MODEL = "claude-haiku-5-5"
 
 INSTRUCTIONS = """\
 Eres parte de una app para negocios de comida en México. Te dan la foto o el PDF \
@@ -60,13 +61,10 @@ def read_menu(content: bytes, media_type: str) -> list[DetectedProduct]:
     data = base64.standard_b64encode(content).decode()
     kind = "document" if media_type == "application/pdf" else "image"
     try:
-        response = _client().beta.messages.parse(
+        response = _client().messages.parse(
             model=MODEL,
             max_tokens=16000,
             output_config={"effort": "medium"},
-            # Si el modelo se niega por error, otro modelo vuelve a intentarlo.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
             system=INSTRUCTIONS,
             messages=[
                 {

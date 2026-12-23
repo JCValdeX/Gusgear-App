@@ -122,7 +122,7 @@ def fake_client(stop_reason="end_turn", products=None):
     reading = None if products is None else menu_reader._Reading(products=products)
     response = SimpleNamespace(stop_reason=stop_reason, parsed_output=reading)
     parse = lambda **kwargs: response  # noqa: E731
-    return lambda: SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=parse)))
+    return lambda: SimpleNamespace(messages=SimpleNamespace(parse=parse))
 
 
 def test_reader_converts_prices_and_cleans_names(monkeypatch):
