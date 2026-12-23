@@ -157,3 +157,40 @@ class AdminBusinessOut(BusinessOut):
 class AdminBusinessCreated(BaseModel):
     business: AdminBusinessOut
     invitation: InvitationCreated
+
+
+# Menú
+CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+
+
+class CategoryIn(Input):
+    name: CategoryName
+
+
+class CategoryOut(Output):
+    id: uuid.UUID
+    name: str
+
+
+class CategoryOrderIn(Input):
+    # Todas las categorías del negocio, en el orden nuevo.
+    ids: list[uuid.UUID]
+
+
+class ProductIn(Input):
+    name: Name
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    # Hasta $1,000,000.00.
+    price_cents: Annotated[int, Field(ge=0, le=100_000_000)]
+    category_id: uuid.UUID | None = None
+    is_available: bool = True
+
+
+class ProductOut(Output):
+    id: uuid.UUID
+    name: str
+    description: str
+    price_cents: int
+    category_id: uuid.UUID | None
+    is_available: bool
+    photo_id: uuid.UUID | None

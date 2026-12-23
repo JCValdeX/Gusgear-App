@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.routers import admin, auth, businesses
+from app.routers import admin, auth, businesses, menu
 
 app = FastAPI(
     title="GusgearApp", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json"
@@ -23,6 +23,7 @@ async def reject_other_origins(request: Request, call_next):
 
 app.include_router(auth.router)
 app.include_router(businesses.router)
+app.include_router(menu.router)
 app.include_router(admin.router)
 
 

@@ -3,9 +3,11 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
+    LargeBinary,
     MetaData,
     String,
     UniqueConstraint,
@@ -123,3 +125,52 @@ class Invitation(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     business: Mapped[Business] = relationship(back_populates="invitations")
+
+
+class Category(Base):
+    __tablename__ = "categories"
+    __table_args__ = (UniqueConstraint("business_id", "name"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(60))
+    # Orden en que el dueño quiere ver sus categorías, de menor a mayor.
+    position: Mapped[int] = mapped_column(default=0)
+
+
+class ProductPhoto(Base):
+    """Foto aparte del producto, para no cargarla cada vez que se lista el menú."""
+
+    __tablename__ = "product_photos"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    content_type: Mapped[str] = mapped_column(String(20))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class Product(Base):
+    __tablename__ = "products"
+    __table_args__ = (CheckConstraint("price_cents >= 0", name="price_not_negative"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    # Al borrar la categoría, el producto queda "Sin categoría".
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="SET NULL"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(300), default="")
+    # En centavos, para que las sumas de dinero sean exactas.
+    price_cents: Mapped[int]
+    is_available: Mapped[bool] = mapped_column(default=True)
+    photo_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("product_photos.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

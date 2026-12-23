@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, type Business } from '../api.ts'
+import { api, type Business, type Me } from '../api.ts'
 import { ME_KEY } from '../session.ts'
 import { Button, Card, ErrorNote, Input, Select } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
+import { TeamPage } from './TeamPage.tsx'
 
 const TIMEZONES: Record<string, string> = {
   'America/Monterrey': 'Monterrey',
@@ -55,11 +56,22 @@ export function SettingsPage() {
           <Button type="submit" disabled={save.isPending}>
             Guardar
           </Button>
-          <p role="status" className="text-sm text-emerald-800">
+          <p role="status" className="text-sm text-brand">
             {save.isSuccess && 'Cambios guardados'}
           </p>
         </div>
       </form>
     </Card>
+  )
+}
+
+/** Sección Ajustes del dueño: datos del negocio y su equipo. */
+export function SettingsSection({ me }: { me: Me }) {
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <h1 className="font-display text-[28px] leading-tight font-bold lg:text-4xl">Ajustes</h1>
+      <SettingsPage />
+      <TeamPage me={me} />
+    </div>
   )
 }

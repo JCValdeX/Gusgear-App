@@ -30,6 +30,16 @@ export type AdminBusiness = Omit<Business, 'role'> & {
   pending_owner_invitations: Invitation[]
 }
 
+export type Category = { id: string; name: string }
+export type ProductInput = {
+  name: string
+  description: string
+  price_cents: number
+  category_id: string | null
+  is_available: boolean
+}
+export type Product = ProductInput & { id: string; photo_id: string | null }
+
 export const ROLE_NAMES: Record<Role, string> = { owner: 'Dueño', cashier: 'Cajero' }
 
 export class ApiError extends Error {
@@ -48,8 +58,12 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // Las fotos van tal cual; lo demás, como JSON.
+      headers:
+        body === undefined
+          ? undefined
+          : { 'Content-Type': body instanceof Blob ? body.type : 'application/json' },
+      body: body === undefined || body instanceof Blob ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'No hay conexión. Revisa tu internet y vuelve a intentar')
