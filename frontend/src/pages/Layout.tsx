@@ -1,20 +1,12 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useNavigate } from 'react-router'
-import { api, type Me } from '../api.ts'
-import { switchSession } from '../session.ts'
+import type { Me } from '../api.ts'
+import { useLogout } from '../session.ts'
 import { Button, ErrorNote } from '../ui.tsx'
 
 export function Layout({ me }: { me: Me }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const queryClient = useQueryClient()
-  const logout = useMutation({
-    mutationFn: () => api('POST', '/auth/logout'),
-    onSuccess: () => {
-      switchSession(queryClient, null)
-      void navigate('/', { replace: true })
-    },
-  })
+  const logout = useLogout()
 
   const places = [
     ...me.businesses
