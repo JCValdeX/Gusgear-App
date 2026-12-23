@@ -10,7 +10,12 @@ from app.models import Role
 PREFIX = "/api/businesses/{business_id}"
 
 # Al agregar una ruta que el cajero sí pueda usar, hay que anotarla aquí.
-STAFF_ROUTES = {("GET", PREFIX)}
+STAFF_ROUTES = {
+    ("GET", PREFIX),
+    ("GET", f"{PREFIX}/categories"),
+    ("GET", f"{PREFIX}/products"),
+    ("GET", f"{PREFIX}/photos/{{photo_id}}"),
+}
 
 
 def business_routes() -> list[tuple[str, str]]:

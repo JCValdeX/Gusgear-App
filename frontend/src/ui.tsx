@@ -156,10 +156,40 @@ const ICONS = {
   logout: <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />,
   add: <path d="M12 5v14M5 12h14" />,
   check: <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12.5l2.7 2.5L16 9.5" />,
+  done: <path d="m5 12.5 4.5 4.5L19 7" />,
+  register: <path d="M4 20h16M5 20l1-8h12l1 8M8 12V8h8v4M7 4h10v4H7zM9 16h.01M12 16h.01M15 16h.01" />,
+  menu: (
+    <path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7" />
+  ),
+  photo: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+    </>
+  ),
+  settings: (
+    <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+  ),
+  search: <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />,
+  upload: <path d="M14 3H6v18h12V7l-4-4ZM14 3v4h4M12 17v-6M9 14l3-3 3 3" />,
+  camera: (
+    <>
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+      <circle cx="12" cy="13" r="3" />
+    </>
+  ),
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  up: <path d="m6 15 6-6 6 6" />,
+  down: <path d="m6 9 6 6 6-6" />,
 }
 
 /** Íconos de línea; el texto de al lado dice qué son, así que el lector de pantalla los salta. */
-export function Icon({ name, className = 'size-6' }: { name: keyof typeof ICONS; className?: string }) {
+export type IconName = keyof typeof ICONS
+
+export function Icon({ name, className = 'size-6' }: { name: IconName; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -174,4 +204,8 @@ export function Icon({ name, className = 'size-6' }: { name: keyof typeof ICONS;
       {ICONS[name]}
     </svg>
   )
+}
+
+export function formatMoney(cents: number, currency: string) {
+  return (cents / 100).toLocaleString('es-MX', { style: 'currency', currency })
 }

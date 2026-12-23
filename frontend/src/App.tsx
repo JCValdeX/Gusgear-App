@@ -3,12 +3,14 @@ import type { Me } from './api.ts'
 import { AdminHome } from './pages/AdminHome.tsx'
 import { AdminLayout } from './pages/AdminLayout.tsx'
 import { AdminPage } from './pages/AdminPage.tsx'
-import { BusinessPage } from './pages/BusinessPage.tsx'
+import { BusinessHome, BusinessPage } from './pages/BusinessPage.tsx'
+import { CategoriesPage } from './pages/CategoriesPage.tsx'
 import { InvitationPage } from './pages/InvitationPage.tsx'
 import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
-import { SettingsPage } from './pages/SettingsPage.tsx'
-import { TeamPage } from './pages/TeamPage.tsx'
+import { MenuPage } from './pages/MenuPage.tsx'
+import { ProductPage } from './pages/ProductPage.tsx'
+import { SettingsSection } from './pages/SettingsPage.tsx'
 import { useMe } from './session.ts'
 import { ErrorNote, Loading, Welcome } from './ui.tsx'
 
@@ -41,12 +43,17 @@ function SignedIn() {
           <Route path="negocios" element={<AdminPage />} />
         </Route>
       )}
+      <Route path="negocios/:businessId" element={<BusinessPage me={me} />}>
+        <Route index element={<BusinessHome />} />
+        <Route path="menu" element={<MenuPage />} />
+        <Route path="menu/nuevo" element={<ProductPage />} />
+        <Route path="menu/categorias" element={<CategoriesPage />} />
+        <Route path="menu/:productId" element={<ProductPage />} />
+        <Route path="ajustes" element={<SettingsSection me={me} />} />
+        <Route path="equipo" element={<Navigate to="../ajustes" relative="path" replace />} />
+      </Route>
       <Route element={<Layout me={me} />}>
         <Route index element={<Home me={me} />} />
-        <Route path="negocios/:businessId" element={<BusinessPage />}>
-          <Route path="equipo" element={<TeamPage me={me} />} />
-          <Route path="ajustes" element={<SettingsPage />} />
-        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
