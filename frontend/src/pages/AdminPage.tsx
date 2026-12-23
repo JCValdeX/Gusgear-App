@@ -12,7 +12,7 @@ import {
   Loading,
 } from '../ui.tsx'
 
-const ADMIN_KEY = ['admin', 'businesses']
+export const ADMIN_KEY = ['admin', 'businesses']
 
 export function AdminPage() {
   const businesses = useQuery({

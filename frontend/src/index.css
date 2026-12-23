@@ -1,8 +1,29 @@
 @import 'tailwindcss';
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/outfit/latin-600.css';
+@import '@fontsource/outfit/latin-700.css';
+
+/* Colores del logo de Gusgear, iguales a los de los diseños de Stitch. */
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #1e4a28;
+  --color-brand-dark: #173a1f;
+  --color-brand-soft: #e8f5e9;
+  --color-leaf: #4caf50;
+  --color-ink: #2a1610;
+  --color-muted: #5b4139;
+  --color-cream: #fbf7ef;
+  --color-sand: #f5efe3;
+  --color-line: #e0d6c8;
+  --radius-card: 20px;
+}
 
 @layer base {
   body {
-    @apply bg-stone-50 text-stone-900 antialiased;
+    @apply bg-cream text-ink antialiased;
   }
   button {
     @apply cursor-pointer disabled:cursor-default;
