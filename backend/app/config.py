@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     session_days: int = 30
     invitation_days: int = 7
+    # Para leer menús con IA. Vacío en tu computadora: se usa la sesión de `ant auth login`.
+    anthropic_api_key: str = ""
 
     @field_validator("public_url")
     @classmethod

@@ -59,14 +59,11 @@ export function MenuPage() {
           (order.get(b.category_id ?? '') ?? Infinity) || a.name.localeCompare(b.name, 'es'),
     )
 
-  const uploadSoon = (
-    <span
-      className={`${SECONDARY_LINK} cursor-default text-muted/70`}
-      title="Muy pronto podrás subir tu menú con una foto"
-    >
+  const uploadLink = (
+    <Link to="subir" className={SECONDARY_LINK}>
       <Icon name="upload" className="size-5" />
-      Subir con foto o PDF <span className="text-xs">(pronto)</span>
-    </span>
+      Subir con foto o PDF
+    </Link>
   )
 
   return (
@@ -83,7 +80,7 @@ export function MenuPage() {
         </div>
         {all.length > 0 && (
           <div className="flex flex-wrap items-center gap-3">
-            {uploadSoon}
+            {uploadLink}
             <Link to="nuevo" className={PRIMARY_LINK}>
               <Icon name="add" className="size-5" />
               Agregar producto
@@ -100,8 +97,8 @@ export function MenuPage() {
           <div className="max-w-lg space-y-1">
             <h2 className="font-display text-2xl font-semibold">Tu menú todavía está vacío</h2>
             <p className="text-sm text-pretty text-muted">
-              Agrega tus platillos y bebidas uno por uno. Si quieres, primero crea tus categorías,
-              como Tacos, Bebidas o Postres.
+              Sube una foto o PDF de tu menú y lo escribimos por ti, o agrega tus platillos y
+              bebidas uno por uno.
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
@@ -109,6 +106,7 @@ export function MenuPage() {
               <Icon name="add" className="size-5" />
               Agregar producto
             </Link>
+            {uploadLink}
             <Link to="categorias" className={SECONDARY_LINK}>
               Crear categorías
             </Link>
