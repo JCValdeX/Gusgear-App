@@ -1,8 +1,10 @@
 from types import SimpleNamespace
 
 import pytest
+from google.genai import errors as genai_errors
 
 from app import menu_reader
+from app.config import settings
 from app.menu_reader import MenuReadError, read_menu
 from app.models import Role
 from app.routers import menu
@@ -118,34 +120,83 @@ def test_cashier_cannot_read_or_import(tacos, url, login, fake_reader):
     assert fake_reader == []
 
 
-def fake_client(stop_reason="end_turn", products=None):
+PRODUCTS = [
+    menu_reader._Product(name=" Taco al pastor ", category="Tacos", price=25.5, description=""),
+    menu_reader._Product(name="Gringa", category="Tacos", price=None, description="Con queso"),
+    menu_reader._Product(name="   ", category="Tacos", price=10, description=""),
+    menu_reader._Product(name="Agua", category="Bebidas", price=-3, description=""),
+]
+
+
+def use_gemini(monkeypatch, parsed=None, error=None, key="clave-de-prueba"):
+    sent = {}
+
+    def generate_content(**kwargs):
+        sent.update(kwargs)
+        if error:
+            raise error
+        return SimpleNamespace(parsed=parsed, candidates=[])
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    monkeypatch.setattr(settings, "menu_ai", "gemini")
+    monkeypatch.setattr(settings, "gemini_api_key", key)
+    monkeypatch.setattr(menu_reader.genai, "Client", lambda api_key: client)
+    return sent
+
+
+def use_claude(monkeypatch, stop_reason="end_turn", products=None, error=None):
     reading = None if products is None else menu_reader._Reading(products=products)
-    response = SimpleNamespace(stop_reason=stop_reason, parsed_output=reading)
-    parse = lambda **kwargs: response  # noqa: E731
-    return lambda: SimpleNamespace(messages=SimpleNamespace(parse=parse))
+
+    def parse(**kwargs):
+        if error:
+            raise error
+        return SimpleNamespace(stop_reason=stop_reason, parsed_output=reading)
+
+    client = SimpleNamespace(messages=SimpleNamespace(parse=parse))
+    monkeypatch.setattr(settings, "menu_ai", "claude")
+    monkeypatch.setattr(menu_reader, "_claude_client", lambda: client)
 
 
-def test_reader_converts_prices_and_cleans_names(monkeypatch):
-    P = menu_reader._Product
-    products = [
-        P(name=" Taco al pastor ", category="Tacos", price=25.5, description=""),
-        P(name="Gringa", category="Tacos", price=None, description="Con queso"),
-        P(name="   ", category="Tacos", price=10, description=""),
-        P(name="Agua", category="Bebidas", price=-3, description=""),
-    ]
-    monkeypatch.setattr(menu_reader, "_client", fake_client(products=products))
-    result = read_menu(JPEG, "image/jpeg")
-    assert [(p.name, p.price_cents) for p in result] == [
-        ("Taco al pastor", 2550),
-        ("Gringa", None),
-        ("Agua", None),
-    ]
+EXPECTED = [("Taco al pastor", 2550), ("Gringa", None), ("Agua", None)]
+
+
+def test_gemini_reads_menu(monkeypatch):
+    sent = use_gemini(monkeypatch, parsed=menu_reader._Reading(products=PRODUCTS))
+    result = read_menu(PDF, "application/pdf")
+    assert [(p.name, p.price_cents) for p in result] == EXPECTED
+    assert sent["model"] == settings.gemini_model
+    assert sent["contents"][0].inline_data.mime_type == "application/pdf"
+
+
+def test_claude_reads_menu(monkeypatch):
+    use_claude(monkeypatch, products=PRODUCTS)
+    assert [(p.name, p.price_cents) for p in read_menu(JPEG, "image/jpeg")] == EXPECTED
 
 
 @pytest.mark.parametrize(
-    ("stop_reason", "products"), [("end_turn", []), ("max_tokens", None), ("refusal", None)]
+    ("setup", "message"),
+    [
+        (lambda m: use_gemini(m, parsed=menu_reader._Reading(products=[])), "No encontramos"),
+        (lambda m: use_gemini(m, parsed=None), menu_reader.UNCLEAR),
+        (lambda m: use_gemini(m, key=""), menu_reader.DOWN),
+        (
+            lambda m: use_gemini(m, error=genai_errors.ClientError(429, {"error": {}})),
+            menu_reader.BUSY,
+        ),
+        (
+            lambda m: use_gemini(m, error=genai_errors.ClientError(400, {"error": {}})),
+            menu_reader.BAD_FILE,
+        ),
+        (
+            lambda m: use_gemini(m, error=genai_errors.ServerError(503, {"error": {}})),
+            menu_reader.DOWN,
+        ),
+        (lambda m: use_claude(m, products=[]), "No encontramos"),
+        (lambda m: use_claude(m, stop_reason="max_tokens"), menu_reader.UNCLEAR),
+        (lambda m: use_claude(m, stop_reason="refusal"), menu_reader.UNCLEAR),
+    ],
 )
-def test_reader_fails_with_friendly_message(monkeypatch, stop_reason, products):
-    monkeypatch.setattr(menu_reader, "_client", fake_client(stop_reason, products))
-    with pytest.raises(MenuReadError):
+def test_reader_fails_with_friendly_message(monkeypatch, setup, message):
+    setup(monkeypatch)
+    with pytest.raises(MenuReadError, match=message):
         read_menu(JPEG, "image/jpeg")
