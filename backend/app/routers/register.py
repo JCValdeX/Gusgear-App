@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import Db
-from app.deps import BusinessAccess, OwnerAccess, StaffAccess
+from app.deps import BusinessAccess, ManagerAccess, StaffAccess
 from app.models import (
     Business,
     CashSession,
@@ -340,7 +340,7 @@ def close_register(data: CloseRegisterIn, access: StaffAccess, db: Db) -> CashCu
 
 
 @router.get("/cash-cuts")
-def list_cash_cuts(access: OwnerAccess, db: Db, month: date | None = None) -> CashCutsOut:
+def list_cash_cuts(access: ManagerAccess, db: Db, month: date | None = None) -> CashCutsOut:
     """Cortes de un mes (el actual si no se dice), del más nuevo al más viejo.
 
     month: cualquier día del mes, por ejemplo 2026-12-01.
@@ -372,7 +372,7 @@ def list_cash_cuts(access: OwnerAccess, db: Db, month: date | None = None) -> Ca
 
 
 @router.get("/cash-cuts/{cut_id}")
-def get_cash_cut(cut_id: uuid.UUID, access: OwnerAccess, db: Db) -> CashCutDetail:
+def get_cash_cut(cut_id: uuid.UUID, access: ManagerAccess, db: Db) -> CashCutDetail:
     """Un corte con todos los pedidos de ese turno."""
     session = db.scalar(
         select(CashSession).where(

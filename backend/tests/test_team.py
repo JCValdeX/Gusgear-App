@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.models import Invitation, Role
+from app.models import Invitation, Membership, Role
 from tests.conftest import PASSWORD
 
 
@@ -44,6 +44,7 @@ def test_admin_creates_business_and_owner_joins(add_user, login, new_client):
     assert preview == {
         "business_id": created["business"]["id"],
         "business_name": "Café Ñandú",
+        "name": "",
         "email": "eva@test.com",
         "role": "owner",
         "has_account": False,
@@ -138,10 +139,50 @@ def test_removed_member_loses_access_immediately(add_user, add_business, login):
 
 
 def test_owner_updates_business_but_not_the_slug(ana, tacos):
-    data = {"name": "Tacos Doña Ana", "currency": "USD", "timezone": "America/Tijuana"}
+    data = {
+        "name": "Tacos Doña Ana",
+        "currency": "USD",
+        "timezone": "America/Tijuana",
+        "business_type": "Taquería",
+        "phone": "55 4123 8910",
+        "address": "Av. Álvaro Obregón 142, CDMX",
+    }
     updated = ana.put(f"/api/businesses/{tacos.id}", json=data).json()
     assert updated == {"id": str(tacos.id), "slug": "tacos-ana", "role": "owner", **data}
 
-    for bad in ({"currency": "JPY"}, {"timezone": "Marte/Base"}, {"name": "  "}):
+    for bad in (
+        {"currency": "JPY"},
+        {"timezone": "Marte/Base"},
+        {"name": "  "},
+        {"phone": "1" * 31},
+    ):
         response = ana.put(f"/api/businesses/{tacos.id}", json=data | bad)
         assert response.status_code == 422
+
+
+def test_invitation_carries_the_suggested_name(ana, tacos, client):
+    invitation = ana.post(
+        f"/api/businesses/{tacos.id}/invitations",
+        json={"email": "lupe@test.com", "role": "manager", "name": " Lupe López "},
+    ).json()
+    assert invitation["name"] == "Lupe López"
+    assert invitation["created_at"]
+    preview = client.post("/api/invitations/preview", json={"token": token_of(invitation)})
+    assert preview.json()["name"] == "Lupe López"
+    assert preview.json()["role"] == "manager"
+
+
+def test_owner_makes_a_cashier_manager(ana, tacos, add_user, login, db):
+    lupe = add_user("lupe@test.com")
+    db.add(Membership(business_id=tacos.id, user_id=lupe.id, role=Role.cashier))
+    db.commit()
+    url = f"/api/businesses/{tacos.id}"
+    encargado = login("lupe@test.com")
+    assert encargado.get(f"{url}/dashboard").status_code == 403
+
+    changed = ana.put(f"{url}/members/{lupe.id}", json={"role": "manager"})
+    assert changed.json()["role"] == "manager"
+    assert encargado.get(f"{url}/dashboard").status_code == 200
+    product = {"name": "Taco", "price_cents": 2500}
+    assert encargado.post(f"{url}/products", json=product).status_code == 201
+    assert encargado.get(f"{url}/members").status_code == 403

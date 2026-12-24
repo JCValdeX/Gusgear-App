@@ -66,7 +66,7 @@ export function DashboardPage({ me }: { me: Me }) {
   const dashboard = useQuery({
     queryKey: [...businessKey(business.id), 'dashboard'],
     queryFn: () => api<Dashboard>('GET', `/businesses/${business.id}/dashboard`),
-    enabled: business.role === 'owner',
+    enabled: business.role !== 'cashier',
     refetchInterval: 60_000,
   })
 

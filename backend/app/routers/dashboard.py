@@ -8,7 +8,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import Db
-from app.deps import BusinessAccess, OwnerAccess
+from app.deps import BusinessAccess, ManagerAccess
 from app.models import CashSession, Order, OrderItem, OrderStatus, Product
 from app.routers.register import cut_out, summarize
 from app.schemas import (
@@ -76,7 +76,7 @@ class Sales:
 
 
 @router.get("/dashboard")
-def dashboard(access: OwnerAccess, db: Db) -> DashboardOut:
+def dashboard(access: ManagerAccess, db: Db) -> DashboardOut:
     sales = Sales(db, access)
     now = datetime.now(UTC)
     today = now.astimezone(sales.zone).date()
@@ -156,7 +156,7 @@ def dashboard(access: OwnerAccess, db: Db) -> DashboardOut:
 
 
 @router.get("/dashboard/daily")
-def daily_sales(access: OwnerAccess, db: Db, month: date | None = None) -> DailySalesOut:
+def daily_sales(access: ManagerAccess, db: Db, month: date | None = None) -> DailySalesOut:
     """Ventas por día de un mes (el actual si no se dice), hasta hoy."""
     sales = Sales(db, access)
     today = datetime.now(sales.zone).date()

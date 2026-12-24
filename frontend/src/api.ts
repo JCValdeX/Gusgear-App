@@ -1,4 +1,4 @@
-export type Role = 'owner' | 'cashier'
+export type Role = 'owner' | 'manager' | 'cashier'
 export type Currency = 'MXN' | 'USD'
 
 export type Me = {
@@ -9,16 +9,31 @@ export type Me = {
   businesses: { id: string; name: string; role: Role; is_active: boolean }[]
 }
 
-export type BusinessSettings = { name: string; currency: Currency; timezone: string }
+export type BusinessSettings = {
+  name: string
+  currency: Currency
+  timezone: string
+  business_type: string
+  phone: string
+  address: string
+}
 export type Business = BusinessSettings & { id: string; slug: string; role: Role }
 export type Member = { user_id: string; name: string; email: string; role: Role }
-export type Invitation = { id: string; email: string; role: Role; expires_at: string }
+export type Invitation = {
+  id: string
+  email: string
+  name: string
+  role: Role
+  expires_at: string
+  created_at: string
+}
 export type CreatedInvitation = Invitation & { invite_url: string }
 
 export type InvitationPreview = {
   business_id: string
   business_name: string
   email: string
+  name: string
   role: Role
   has_account: boolean
 }
@@ -109,7 +124,11 @@ export const PAYMENT_NAMES: Record<PaymentMethod, string> = {
   transfer: 'transferencia',
 }
 
-export const ROLE_NAMES: Record<Role, string> = { owner: 'Dueño', cashier: 'Cajero' }
+export const ROLE_NAMES: Record<Role, string> = {
+  owner: 'Dueño',
+  manager: 'Encargado',
+  cashier: 'Cajero',
+}
 
 export class ApiError extends Error {
   readonly status: number

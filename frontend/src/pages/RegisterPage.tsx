@@ -137,7 +137,7 @@ function OpenRegister({ register }: { register: Register }) {
           <Icon name="unlock" className="size-5" />
           {open.isPending ? 'Abriendo…' : 'Abrir caja'}
         </button>
-        {business.role === 'owner' && (
+        {business.role !== 'cashier' && (
           <Link to="cortes" className={`${SECONDARY_LINK} w-full`}>
             <Icon name="history" className="size-5" />
             Ver historial de cortes

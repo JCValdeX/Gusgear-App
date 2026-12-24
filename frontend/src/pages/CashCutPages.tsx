@@ -82,7 +82,7 @@ export function CloseRegisterPage() {
     },
     onSuccess: () => {
       refresh()
-      void navigate(business.role === 'owner' ? '../cortes' : '..', { relative: 'path' })
+      void navigate(business.role !== 'cashier' ? '../cortes' : '..', { relative: 'path' })
     },
   })
 
@@ -116,7 +116,7 @@ export function CloseRegisterPage() {
         title="Cerrar caja"
         subtitle={`${formatDay(data.opened_at, business)} · Abierta desde las ${formatTime(data.opened_at, business)}${data.opened_by ? ` · Abrió: ${data.opened_by}` : ''}`}
         action={
-          business.role === 'owner' && (
+          business.role !== 'cashier' && (
             <Link to="../cortes" relative="path" className={SECONDARY_LINK}>
               <Icon name="history" className="size-5" />
               Ver historial

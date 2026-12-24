@@ -126,6 +126,7 @@ def preview_invitation(data: InvitationTokenIn, db: Db) -> InvitationPreview:
         business_id=invitation.business_id,
         business_name=invitation.business.name,
         email=invitation.email,
+        name=invitation.name,
         role=invitation.role,
         has_account=has_account,
     )
