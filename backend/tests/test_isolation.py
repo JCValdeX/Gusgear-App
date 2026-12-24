@@ -15,6 +15,14 @@ STAFF_ROUTES = {
     ("GET", f"{PREFIX}/categories"),
     ("GET", f"{PREFIX}/products"),
     ("GET", f"{PREFIX}/photos/{{photo_id}}"),
+    ("GET", f"{PREFIX}/register"),
+    ("POST", f"{PREFIX}/register/open"),
+    ("GET", f"{PREFIX}/orders"),
+    ("POST", f"{PREFIX}/orders"),
+    ("PUT", f"{PREFIX}/orders/{{order_id}}"),
+    ("POST", f"{PREFIX}/orders/{{order_id}}/pay"),
+    ("POST", f"{PREFIX}/orders/{{order_id}}/close"),
+    ("POST", f"{PREFIX}/orders/{{order_id}}/cancel"),
 }
 
 

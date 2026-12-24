@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, Outlet, useNavigate, useOutletContext, useParams } from 'react-router'
+import { Link, Navigate, Outlet, useNavigate, useOutletContext, useParams } from 'react-router'
 import { api, ROLE_NAMES, type Business, type Me } from '../api.ts'
 import { ErrorNote, Icon, Loading } from '../ui.tsx'
 import { AppShell } from './AppShell.tsx'
+import { useRegister } from './RegisterPage.tsx'
 
 export const businessKey = (id: string) => ['business', id]
 
@@ -14,6 +15,7 @@ export function useBusiness() {
 /** Carga el negocio y muestra solo las secciones que permite el rol. */
 export function BusinessPage({ me }: { me: Me }) {
   const { businessId = '' } = useParams()
+  const register = useRegister(businessId)
   const { data: business, error } = useQuery({
     queryKey: businessKey(businessId),
     queryFn: () => api<Business>('GET', `/businesses/${businessId}`),
@@ -35,25 +37,34 @@ export function BusinessPage({ me }: { me: Me }) {
     mobileTitle: business.name,
   }
 
-  if (business.role === 'cashier') {
-    return (
-      <AppShell {...shell} sections={[]}>
-        <p className="text-muted">
-          Ya eres parte del equipo. Aquí vas a capturar los pedidos cuando la caja esté lista.
-        </p>
-      </AppShell>
-    )
+  const isOpen = register.data && Boolean(register.data.session)
+  const caja = {
+    to: `${base}/caja`,
+    label: 'Caja',
+    icon: 'register' as const,
+    badge: register.data && (
+      <span
+        className={`flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-medium ${
+          isOpen ? 'text-brand' : 'text-muted'
+        }`}
+      >
+        <span className={`size-1.5 rounded-full ${isOpen ? 'bg-leaf' : 'bg-muted'}`} />
+        {isOpen ? 'Abierta' : 'Cerrada'}
+      </span>
+    ),
   }
+  // El cajero solo usa la caja.
+  const sections =
+    business.role === 'cashier'
+      ? [caja]
+      : [
+          { to: base, label: 'Resumen', icon: 'dashboard' as const, end: true },
+          caja,
+          { to: `${base}/menu`, label: 'Menú', icon: 'menu' as const },
+          { to: `${base}/ajustes`, label: 'Ajustes', icon: 'settings' as const },
+        ]
   return (
-    <AppShell
-      {...shell}
-      sections={[
-        { to: base, label: 'Resumen', icon: 'dashboard', end: true },
-        { to: `${base}/caja`, label: 'Caja', icon: 'register', soon: true },
-        { to: `${base}/menu`, label: 'Menú', icon: 'menu' },
-        { to: `${base}/ajustes`, label: 'Ajustes', icon: 'settings' },
-      ]}
-    >
+    <AppShell {...shell} sections={sections}>
       {/* key: al cambiar de negocio, los formularios empiezan de cero. */}
       <Outlet key={business.id} context={business} />
     </AppShell>
@@ -91,6 +102,7 @@ function BusinessSwitcher({ me, current }: { me: Me; current: string }) {
 /** Mientras no haya ventas, el Resumen invita a armar el menú. */
 export function BusinessHome() {
   const business = useBusiness()
+  if (business.role === 'cashier') return <Navigate to="caja" replace />
   return (
     <>
       <h1 className="font-display text-[28px] leading-tight font-bold lg:text-4xl">
@@ -105,8 +117,8 @@ export function BusinessHome() {
             Aquí verás cómo van tus ventas
           </h2>
           <p className="text-sm text-pretty text-muted">
-            Cuando la caja esté lista, este resumen mostrará lo que vendes cada día. Mientras,
-            arma tu menú.
+            Muy pronto este resumen mostrará lo que vendes cada día. Mientras, arma tu menú y
+            empieza a cobrar en la caja.
           </p>
         </div>
         <Link

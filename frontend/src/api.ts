@@ -40,6 +40,47 @@ export type ProductInput = {
 }
 export type Product = ProductInput & { id: string; photo_id: string | null }
 
+export type PaymentMethod = 'cash' | 'card' | 'transfer'
+export type OrderKind = 'here' | 'to_go'
+export type Register = {
+  session: { id: string; opened_at: string; opened_by: string; opening_cash_cents: number } | null
+  sales_cents: number
+  suggested_opening_cents: number | null
+  now: string
+}
+export type OrderItem = {
+  product_id: string | null
+  name: string
+  unit_price_cents: number
+  quantity: number
+  note: string
+}
+export type Order = {
+  id: string
+  number: number
+  label: string
+  kind: OrderKind
+  status: 'open' | 'closed' | 'cancelled'
+  total_cents: number
+  created_at: string
+  closed_at: string | null
+  payment_method: PaymentMethod | null
+  paid_at: string | null
+  cash_received_cents: number | null
+  items: OrderItem[]
+}
+export type OrderInput = {
+  label: string
+  kind: OrderKind
+  items: { product_id: string; quantity: number; note: string }[]
+}
+
+export const PAYMENT_NAMES: Record<PaymentMethod, string> = {
+  cash: 'efectivo',
+  card: 'tarjeta',
+  transfer: 'transferencia',
+}
+
 export const ROLE_NAMES: Record<Role, string> = { owner: 'Dueño', cashier: 'Cajero' }
 
 export class ApiError extends Error {
