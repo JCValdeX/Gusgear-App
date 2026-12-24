@@ -246,7 +246,7 @@ function RegisterStatus({ business }: { business: Business }) {
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div className="rounded-card border border-line bg-white p-5 shadow-sm">
+    <div className="reveal rounded-card border border-line bg-white p-5 shadow-sm">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</p>
       <p className="mt-1 text-sm text-muted">{note}</p>
@@ -266,7 +266,7 @@ function Panel({
   children: ReactNode
 }) {
   return (
-    <section className="space-y-5 rounded-card border border-line bg-white p-5 shadow-sm sm:p-6">
+    <section className="reveal space-y-5 rounded-card border border-line bg-white p-5 shadow-sm sm:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-semibold">{title}</h2>

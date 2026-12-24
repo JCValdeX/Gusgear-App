@@ -125,6 +125,33 @@
   animation: grow-x 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/*
+ * Aparecer al hacer scroll (Resumen): cada tarjeta sube y aparece al entrar en pantalla.
+ * Va ligado al scroll, no al reloj: si regresas, se invierte. Donde el navegador no lo
+ * soporta, todo se ve normal desde el inicio.
+ */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    view-timeline-name: --reveal;
+    animation: reveal cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-timeline: --reveal;
+    animation-range: entry 0% entry 70%;
+  }
+  /* Las barras de una tarjeta crecen cuando la tarjeta ya se está viendo. */
+  .reveal .animate-grow-y,
+  .reveal .animate-grow-x {
+    animation-timeline: --reveal;
+    animation-range: entry 40% cover 40%;
+    animation-delay: 0s !important;
+  }
+}
+
 /* Las ventanas (cobrar, confirmar) aparecen y se van con suavidad, desde donde están. */
 dialog {
   opacity: 0;
@@ -175,6 +202,7 @@ dialog[open]::backdrop {
   label.press:active {
     transform: none;
   }
+  .reveal,
   .animate-pop,
   .animate-grow-y,
   .animate-grow-x,
