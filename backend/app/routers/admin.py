@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.db import Db
 from app.deps import require_platform_admin
 from app.mailer import send_invitation
-from app.models import Business, Membership, Role
+from app.models import Business, Invitation, Membership, Role
 from app.routers.businesses import to_member
 from app.schemas import (
     AdminBusinessCreated,
@@ -91,3 +91,29 @@ def invite_owner(business_id: uuid.UUID, data: OwnerInvitationIn, db: Db) -> Inv
     invitation = create_invitation(db, business, data.email, Role.owner)
     db.commit()
     return send_invitation(invitation, business.name, None)
+
+
+@router.delete("/{business_id}/invitations/{invitation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_owner_invitation(business_id: uuid.UUID, invitation_id: uuid.UUID, db: Db) -> None:
+    invitation = db.scalar(
+        select(Invitation).where(
+            Invitation.id == invitation_id, Invitation.business_id == business_id
+        )
+    )
+    if invitation is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Invitación no encontrada")
+    db.delete(invitation)
+    db.commit()
+
+
+@router.delete("/{business_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_business(business_id: uuid.UUID, db: Db) -> None:
+    """Borra el negocio y todo lo suyo: menú, fotos, pedidos, cortes, equipo e invitaciones.
+
+    Las cuentas de las personas se quedan, porque pueden estar en otros negocios.
+    """
+    business = db.get(Business, business_id)
+    if business is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Negocio no encontrado")
+    db.delete(business)
+    db.commit()
