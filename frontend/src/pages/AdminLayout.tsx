@@ -11,7 +11,7 @@ export function AdminLayout({ me }: { me: Me }) {
       sections={[
         { to: '/admin', label: 'Resumen', icon: 'dashboard', end: true },
         { to: '/admin/negocios', label: 'Negocios', icon: 'store' },
-        { to: '/admin/reportes', label: 'Reportes', icon: 'flag', soon: true },
+        { to: '/admin/reportes', label: 'Reportes', icon: 'flag' },
       ]}
       extra={
         myBusinesses.length > 0 && (

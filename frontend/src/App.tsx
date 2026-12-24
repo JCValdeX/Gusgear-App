@@ -15,6 +15,7 @@ import { RegisterPage } from './pages/RegisterPage.tsx'
 import { MenuImportPage } from './pages/MenuImportPage.tsx'
 import { MenuPage } from './pages/MenuPage.tsx'
 import { ProductPage } from './pages/ProductPage.tsx'
+import { AdminReportsPage } from './pages/ReportsPages.tsx'
 import { SettingsSection } from './pages/SettingsPage.tsx'
 import { InvitePage } from './pages/TeamPage.tsx'
 import { useMe } from './session.ts'
@@ -47,6 +48,7 @@ function SignedIn() {
         <Route path="admin" element={<AdminLayout me={me} />}>
           <Route index element={<AdminHome me={me} />} />
           <Route path="negocios" element={<AdminPage />} />
+          <Route path="reportes" element={<AdminReportsPage />} />
         </Route>
       )}
       <Route path="negocios/:businessId" element={<BusinessPage me={me} />}>

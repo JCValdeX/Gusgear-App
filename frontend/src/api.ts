@@ -169,3 +169,35 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
         : 'Algo falló en el servidor. Vuelve a intentar'
   throw new ApiError(response.status, detail)
 }
+
+export type ReportKind = 'problem' | 'idea' | 'question'
+export type ReportArea = 'caja' | 'menu' | 'resumen' | 'equipo' | 'otro'
+export type Report = {
+  id: string
+  kind: ReportKind
+  area: ReportArea
+  message: string
+  status: 'open' | 'resolved'
+  reply: string
+  created_at: string
+  resolved_at: string | null
+}
+export type AdminReport = Report & {
+  business_id: string
+  business_name: string
+  author_name: string | null
+  author_email: string | null
+}
+
+export const REPORT_KINDS: Record<ReportKind, string> = {
+  problem: 'Algo no funciona',
+  idea: 'Tengo una idea',
+  question: 'Tengo una duda',
+}
+export const REPORT_AREAS: Record<ReportArea, string> = {
+  caja: 'Caja',
+  menu: 'Menú',
+  resumen: 'Resumen',
+  equipo: 'Equipo y acceso',
+  otro: 'Otra cosa',
+}

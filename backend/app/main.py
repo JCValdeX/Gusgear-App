@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.routers import admin, auth, businesses, dashboard, menu, register
+from app.routers import admin, auth, businesses, dashboard, menu, register, reports
 
 app = FastAPI(
     title="GusgearApp", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json"
@@ -26,6 +26,8 @@ app.include_router(businesses.router)
 app.include_router(menu.router)
 app.include_router(register.router)
 app.include_router(dashboard.router)
+app.include_router(reports.owner_router)
+app.include_router(reports.admin_router)
 app.include_router(admin.router)
 
 
