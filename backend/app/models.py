@@ -223,7 +223,7 @@ class OrderKind(enum.StrEnum):
 
 class OrderStatus(enum.StrEnum):
     open = "open"
-    # Entregado: se detiene el cronómetro.
+    # Listo y pagado.
     closed = "closed"
     cancelled = "cancelled"
 
@@ -260,6 +260,8 @@ class Order(Base):
     )
     total_cents: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Ya se preparó o entregó: aquí se detiene el cronómetro, aunque falte cobrar.
+    ready_at: Mapped[datetime | None]
     closed_at: Mapped[datetime | None]
     payment_method: Mapped[PaymentMethod | None] = mapped_column(
         _str_enum(PaymentMethod, "payment_method")

@@ -287,21 +287,39 @@ function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) 
   const refresh = useRefreshRegister(business.id)
   const now = useNow()
   const isOpen = order.status === 'open'
-  const elapsed = (order.closed_at ? Date.parse(order.closed_at) : now) - Date.parse(order.created_at)
+  // El cronómetro mide cuánto tardó en estar listo, aunque todavía no se cobre.
+  const running = isOpen && !order.ready_at
+  const stoppedAt = order.ready_at ?? order.closed_at
+  const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
 
-  const close = useMutation({
-    mutationFn: () => api('POST', `/businesses/${business.id}/orders/${order.id}/close`),
+  const ready = useMutation({
+    mutationFn: () => api('POST', `/businesses/${business.id}/orders/${order.id}/ready`),
     onSuccess: refresh,
   })
 
-  const statusPill =
-    order.status === 'open' ? (
-      <Pill className="bg-brand-soft text-brand">
-        <span className="size-1.5 rounded-full bg-leaf" /> Abierto
-      </Pill>
-    ) : (
-      <Pill className="bg-sand text-muted">{order.status === 'closed' ? 'Cerrado' : 'Cancelado'}</Pill>
-    )
+  const statusPill = !isOpen ? (
+    <Pill className="bg-sand text-muted">{order.status === 'closed' ? 'Cerrado' : 'Cancelado'}</Pill>
+  ) : order.ready_at ? (
+    <Pill className="bg-brand-soft text-brand">
+      <Icon name="done" className="size-3.5" /> Listo
+    </Pill>
+  ) : (
+    <Pill className="bg-brand-soft text-brand">
+      <span className="size-1.5 rounded-full bg-leaf" /> Abierto
+    </Pill>
+  )
+
+  const readyButton = (className: string, text: string) => (
+    <button
+      type="button"
+      className={`${SECONDARY_LINK} ${className}`}
+      onClick={() => ready.mutate()}
+      disabled={ready.isPending}
+    >
+      <Icon name="done" className="size-5" />
+      {ready.isPending ? 'Guardando…' : text}
+    </button>
+  )
 
   return (
     <li
@@ -322,7 +340,7 @@ function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) 
       {order.status !== 'cancelled' && (
         <div
           className={`flex items-center justify-between rounded-xl px-3 py-2 ${
-            !isOpen
+            !running
               ? 'bg-sand text-muted'
               : elapsed >= SLOW_MS
                 ? 'border border-amber-300 bg-amber-50 text-amber-900'
@@ -330,8 +348,8 @@ function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) 
           }`}
         >
           <span className="flex items-center gap-2 text-xs">
-            <Icon name={isOpen ? 'timer' : 'check'} className="size-5" />
-            {isOpen ? 'Tiempo abierto' : 'Cerró en'}
+            <Icon name={running ? 'timer' : 'check'} className="size-5" />
+            {running ? 'Tiempo abierto' : 'Listo en'}
           </span>
           <span className="font-display text-xl font-semibold text-ink tabular-nums">
             {formatDuration(elapsed)}
@@ -361,28 +379,18 @@ function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) 
       </div>
 
       {isOpen && !order.paid_at && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link to={order.id} className={`${SECONDARY_LINK} px-3`} aria-label="Editar pedido">
             <Icon name="edit" className="size-5" />
           </Link>
-          <button type="button" className={`${PRIMARY_LINK} flex-1`} onClick={onCharge}>
+          {!order.ready_at && readyButton('px-3', 'Listo')}
+          <button type="button" className={`${PRIMARY_LINK} flex-1 px-3`} onClick={onCharge}>
             Cobrar y cerrar
           </button>
         </div>
       )}
-      {isOpen && order.paid_at && (
-        <>
-          <button
-            type="button"
-            className={SECONDARY_LINK}
-            onClick={() => close.mutate()}
-            disabled={close.isPending}
-          >
-            {close.isPending ? 'Cerrando…' : 'Cerrar pedido'}
-          </button>
-          <ErrorNote error={close.error} />
-        </>
-      )}
+      {isOpen && order.paid_at && readyButton('w-full', 'Marcar listo')}
+      <ErrorNote error={ready.error} />
     </li>
   )
 }

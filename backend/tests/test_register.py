@@ -156,10 +156,10 @@ def test_pay_cash_then_close(caja, url, menu):
     edit = {"kind": "here", "items": [{"product_id": menu["pastor"], "quantity": 1}]}
     assert caja.put(f"{url}/orders/{order['id']}", json=edit).status_code == 409
 
-    closed = caja.post(f"{url}/orders/{order['id']}/close").json()
+    closed = caja.post(f"{url}/orders/{order['id']}/ready").json()
     assert closed["status"] == "closed"
-    assert closed["closed_at"] is not None
-    assert caja.post(f"{url}/orders/{order['id']}/close").status_code == 409
+    assert closed["ready_at"] == closed["closed_at"] is not None
+    assert caja.post(f"{url}/orders/{order['id']}/ready").status_code == 409
 
 
 def test_pay_and_close_at_once(caja, url, menu):
@@ -170,15 +170,34 @@ def test_pay_and_close_at_once(caja, url, menu):
     ).json()
     assert (done["status"], done["payment_method"]) == ("closed", "card")
     assert done["cash_received_cents"] is None
-    assert done["closed_at"] == done["paid_at"]
+    assert done["closed_at"] == done["paid_at"] == done["ready_at"]
 
 
-def test_cannot_close_unpaid_order(caja, url, menu):
+def test_ready_before_paying_stops_timer(caja, url, menu):
+    """La mesa ya comió pero no ha pagado: el cronómetro se detiene, el pedido sigue abierto."""
     open_register(caja, url)
     order = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
-    response = caja.post(f"{url}/orders/{order['id']}/close")
-    assert response.status_code == 409
-    assert response.json()["detail"] == "Cobra el pedido antes de cerrarlo"
+    ready = caja.post(f"{url}/orders/{order['id']}/ready").json()
+    assert ready["status"] == "open"
+    assert ready["ready_at"] is not None
+    assert ready["closed_at"] is None
+    # Tocar "Listo" otra vez no mueve la hora.
+    again = caja.post(f"{url}/orders/{order['id']}/ready").json()
+    assert again["ready_at"] == ready["ready_at"]
+
+    paid = caja.post(f"{url}/orders/{order['id']}/pay", json={"method": "card"}).json()
+    assert paid["status"] == "closed"
+    assert paid["ready_at"] == ready["ready_at"]
+    assert paid["closed_at"] == paid["paid_at"]
+
+
+def test_adding_items_restarts_timer(caja, url, menu):
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+    caja.post(f"{url}/orders/{order['id']}/ready")
+    more = {"kind": "here", "items": [{"product_id": menu["pastor"], "quantity": 3}]}
+    changed = caja.put(f"{url}/orders/{order['id']}", json=more).json()
+    assert changed["ready_at"] is None
 
 
 def test_cancel_unpaid_order_is_not_a_sale(caja, url, menu):

@@ -273,6 +273,7 @@ class OrderOut(Output):
     status: OrderStatus
     total_cents: int
     created_at: datetime
+    ready_at: datetime | None
     closed_at: datetime | None
     payment_method: PaymentMethod | None
     paid_at: datetime | None
@@ -284,5 +285,5 @@ class PayIn(Input):
     method: PaymentMethod
     # Solo en efectivo: con cuánto pagó.
     cash_received_cents: Cents | None = None
-    # Cobrar y además marcar como entregado.
+    # Cobrar y además marcar como listo, para cerrar el pedido de una vez.
     close: bool = False

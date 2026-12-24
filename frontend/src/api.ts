@@ -63,6 +63,7 @@ export type Order = {
   status: 'open' | 'closed' | 'cancelled'
   total_cents: number
   created_at: string
+  ready_at: string | null
   closed_at: string | null
   payment_method: PaymentMethod | null
   paid_at: string | null

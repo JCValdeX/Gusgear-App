@@ -57,6 +57,13 @@ def find_order(db: Session, access: BusinessAccess, order_id: uuid.UUID) -> Orde
     return order
 
 
+def close_if_done(order: Order, now: datetime) -> None:
+    """Un pedido se cierra cuando ya está listo y pagado."""
+    if order.ready_at and order.paid_at:
+        order.status = OrderStatus.closed
+        order.closed_at = now
+
+
 def require_unpaid_open(order: Order) -> None:
     if order.status != OrderStatus.open:
         raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido ya está cerrado")
@@ -173,6 +180,8 @@ def update_order(order_id: uuid.UUID, data: OrderIn, access: StaffAccess, db: Db
     order = find_order(db, access, order_id)
     require_unpaid_open(order)
     fill_order(db, access, order, data)
+    # Si pidieron algo más, hay que prepararlo: el cronómetro vuelve a correr.
+    order.ready_at = None
     db.commit()
     return OrderOut.model_validate(order)
 
@@ -190,26 +199,27 @@ def pay_order(order_id: uuid.UUID, data: PayIn, access: StaffAccess, db: Db) -> 
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "El pago es menor que el total"
             )
         order.cash_received_cents = received
+    now = datetime.now(UTC)
     order.payment_method = data.method
-    order.paid_at = datetime.now(UTC)
-    if data.close:
-        order.status = OrderStatus.closed
-        order.closed_at = order.paid_at
+    order.paid_at = now
+    if data.close and order.ready_at is None:
+        order.ready_at = now
+    close_if_done(order, now)
     db.commit()
     return OrderOut.model_validate(order)
 
 
-@router.post("/orders/{order_id}/close")
-def close_order(order_id: uuid.UUID, access: StaffAccess, db: Db) -> OrderOut:
-    """El pedido ya se entregó: se detiene el cronómetro."""
+@router.post("/orders/{order_id}/ready")
+def mark_ready(order_id: uuid.UUID, access: StaffAccess, db: Db) -> OrderOut:
+    """Ya se preparó: se detiene el cronómetro. Si ya se pagó, el pedido se cierra."""
     order = find_order(db, access, order_id)
     if order.status != OrderStatus.open:
         raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido ya está cerrado")
-    if order.paid_at is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Cobra el pedido antes de cerrarlo")
-    order.status = OrderStatus.closed
-    order.closed_at = datetime.now(UTC)
-    db.commit()
+    if order.ready_at is None:
+        now = datetime.now(UTC)
+        order.ready_at = now
+        close_if_done(order, now)
+        db.commit()
     return OrderOut.model_validate(order)
 
 
