@@ -41,7 +41,7 @@ export function InvitationPage() {
   }
   if (!preview.data) return <Loading />
 
-  const { business_name, email, role, has_account } = preview.data
+  const { business_name, email, name, role, has_account } = preview.data
   return (
     <Welcome title={`Únete a ${business_name}`}>
       <p className="text-stone-700">
@@ -59,7 +59,14 @@ export function InvitationPage() {
       >
         <Input label="Correo" type="email" value={email} readOnly autoComplete="username" />
         {!has_account && (
-          <Input label="Tu nombre" name="name" autoComplete="name" maxLength={100} required />
+          <Input
+            label="Tu nombre"
+            name="name"
+            defaultValue={name}
+            autoComplete="name"
+            maxLength={100}
+            required
+          />
         )}
         <Input
           label="Contraseña"

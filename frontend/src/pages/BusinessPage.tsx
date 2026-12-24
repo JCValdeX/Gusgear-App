@@ -61,7 +61,10 @@ export function BusinessPage({ me }: { me: Me }) {
           { to: base, label: 'Resumen', icon: 'dashboard' as const, end: true },
           caja,
           { to: `${base}/menu`, label: 'Menú', icon: 'menu' as const },
-          { to: `${base}/ajustes`, label: 'Ajustes', icon: 'settings' as const },
+          // Ajustes y equipo son solo del dueño.
+          ...(business.role === 'owner'
+            ? [{ to: `${base}/ajustes`, label: 'Ajustes', icon: 'settings' as const }]
+            : []),
         ]
   return (
     <AppShell {...shell} sections={sections}>

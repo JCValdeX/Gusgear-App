@@ -74,6 +74,12 @@ def require_role(*allowed: Role) -> Callable[..., BusinessAccess]:
 
 
 OwnerAccess = Annotated[BusinessAccess, Depends(require_role(Role.owner), scope="function")]
+# Dueño y encargado: menú, resumen y cortes.
+ManagerAccess = Annotated[
+    BusinessAccess, Depends(require_role(Role.owner, Role.manager), scope="function")
+]
+# Todo el equipo: la caja.
 StaffAccess = Annotated[
-    BusinessAccess, Depends(require_role(Role.owner, Role.cashier), scope="function")
+    BusinessAccess,
+    Depends(require_role(Role.owner, Role.manager, Role.cashier), scope="function"),
 ]

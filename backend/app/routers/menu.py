@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import Db
-from app.deps import BusinessAccess, OwnerAccess, StaffAccess
+from app.deps import BusinessAccess, ManagerAccess, StaffAccess
 from app.menu_reader import MenuReadError, read_menu
 from app.models import Category, Product, ProductPhoto
 from app.schemas import (
@@ -82,7 +82,7 @@ def list_categories(access: StaffAccess, db: Db) -> list[CategoryOut]:
 
 
 @router.post("/categories", status_code=status.HTTP_201_CREATED)
-def create_category(data: CategoryIn, access: OwnerAccess, db: Db) -> CategoryOut:
+def create_category(data: CategoryIn, access: ManagerAccess, db: Db) -> CategoryOut:
     last = db.scalar(
         select(Category.position)
         .where(Category.business_id == access.business.id)
@@ -96,7 +96,7 @@ def create_category(data: CategoryIn, access: OwnerAccess, db: Db) -> CategoryOu
 
 @router.put("/categories/{category_id}")
 def rename_category(
-    category_id: uuid.UUID, data: CategoryIn, access: OwnerAccess, db: Db
+    category_id: uuid.UUID, data: CategoryIn, access: ManagerAccess, db: Db
 ) -> CategoryOut:
     category = find_category(db, access, category_id)
     category.name = data.name
@@ -104,13 +104,13 @@ def rename_category(
 
 
 @router.delete("/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_category(category_id: uuid.UUID, access: OwnerAccess, db: Db) -> None:
+def delete_category(category_id: uuid.UUID, access: ManagerAccess, db: Db) -> None:
     db.delete(find_category(db, access, category_id))
     db.commit()
 
 
 @router.put("/category-order")
-def reorder_categories(data: CategoryOrderIn, access: OwnerAccess, db: Db) -> list[CategoryOut]:
+def reorder_categories(data: CategoryOrderIn, access: ManagerAccess, db: Db) -> list[CategoryOut]:
     categories = {
         c.id: c
         for c in db.scalars(select(Category).where(Category.business_id == access.business.id))
@@ -145,7 +145,7 @@ def list_products(access: StaffAccess, db: Db) -> list[ProductOut]:
 
 
 @router.post("/products", status_code=status.HTTP_201_CREATED)
-def create_product(data: ProductIn, access: OwnerAccess, db: Db) -> ProductOut:
+def create_product(data: ProductIn, access: ManagerAccess, db: Db) -> ProductOut:
     product = Product(business_id=access.business.id)
     apply_product(db, access, product, data)
     db.add(product)
@@ -155,7 +155,7 @@ def create_product(data: ProductIn, access: OwnerAccess, db: Db) -> ProductOut:
 
 @router.put("/products/{product_id}")
 def update_product(
-    product_id: uuid.UUID, data: ProductIn, access: OwnerAccess, db: Db
+    product_id: uuid.UUID, data: ProductIn, access: ManagerAccess, db: Db
 ) -> ProductOut:
     product = find_product(db, access, product_id)
     apply_product(db, access, product, data)
@@ -164,7 +164,7 @@ def update_product(
 
 
 @router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_product(product_id: uuid.UUID, access: OwnerAccess, db: Db) -> None:
+def delete_product(product_id: uuid.UUID, access: ManagerAccess, db: Db) -> None:
     product = find_product(db, access, product_id)
     photo_id = product.photo_id
     db.delete(product)
@@ -223,7 +223,7 @@ def replace_photo(db: Session, product: Product, photo: ProductPhoto | None) -> 
 @router.put("/products/{product_id}/photo")
 def upload_photo(
     product_id: uuid.UUID,
-    access: OwnerAccess,
+    access: ManagerAccess,
     db: Db,
     # Después del permiso: quien no pertenece al negocio no debe poder subir nada.
     photo: Annotated[tuple[bytes, str], Depends(read_photo)],
@@ -241,7 +241,7 @@ def upload_photo(
 
 
 @router.delete("/products/{product_id}/photo")
-def delete_photo(product_id: uuid.UUID, access: OwnerAccess, db: Db) -> ProductOut:
+def delete_photo(product_id: uuid.UUID, access: ManagerAccess, db: Db) -> ProductOut:
     product = find_product(db, access, product_id)
     replace_photo(db, product, None)
     db.commit()
@@ -270,7 +270,7 @@ def get_photo(photo_id: uuid.UUID, access: StaffAccess, db: Db) -> Response:
 
 @router.post("/menu-import/read")
 async def read_menu_upload(
-    access: OwnerAccess,
+    access: ManagerAccess,
     # Después del permiso, igual que las fotos.
     upload: Annotated[tuple[bytes, str], Depends(read_menu_file)],
 ) -> list[DetectedProduct]:
@@ -281,7 +281,7 @@ async def read_menu_upload(
 
 
 @router.post("/menu-import", status_code=status.HTTP_201_CREATED)
-def import_menu(data: MenuImportIn, access: OwnerAccess, db: Db) -> MenuImportOut:
+def import_menu(data: MenuImportIn, access: ManagerAccess, db: Db) -> MenuImportOut:
     """Guarda de una vez lo que la persona revisó; crea las categorías que falten."""
     categories = {
         c.name.casefold(): c

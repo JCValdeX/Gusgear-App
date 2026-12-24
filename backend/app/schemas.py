@@ -71,6 +71,7 @@ class InvitationPreview(BaseModel):
     business_id: uuid.UUID
     business_name: str
     email: str
+    name: str
     role: Role
     has_account: bool
 
@@ -85,6 +86,7 @@ class AcceptInvitationIn(Input):
 class InvitationIn(Input):
     email: Email
     role: Role
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
 
 
 class OwnerInvitationIn(Input):
@@ -94,8 +96,10 @@ class OwnerInvitationIn(Input):
 class InvitationOut(Output):
     id: uuid.UUID
     email: str
+    name: str
     role: Role
     expires_at: datetime
+    created_at: datetime
 
 
 class InvitationCreated(InvitationOut):
@@ -112,6 +116,9 @@ class BusinessOut(Output):
     slug: str
     currency: Currency
     timezone: str
+    business_type: str
+    phone: str
+    address: str
 
 
 class BusinessDetail(BusinessOut):
@@ -122,6 +129,9 @@ class BusinessUpdate(Input):
     name: Name
     currency: Currency
     timezone: Timezone
+    business_type: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
 
 
 class MemberOut(BaseModel):

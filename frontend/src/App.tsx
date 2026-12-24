@@ -16,6 +16,7 @@ import { MenuImportPage } from './pages/MenuImportPage.tsx'
 import { MenuPage } from './pages/MenuPage.tsx'
 import { ProductPage } from './pages/ProductPage.tsx'
 import { SettingsSection } from './pages/SettingsPage.tsx'
+import { InvitePage } from './pages/TeamPage.tsx'
 import { useMe } from './session.ts'
 import { ErrorNote, Loading, Welcome } from './ui.tsx'
 
@@ -62,6 +63,7 @@ function SignedIn() {
         <Route path="menu/subir" element={<MenuImportPage />} />
         <Route path="menu/:productId" element={<ProductPage />} />
         <Route path="ajustes" element={<SettingsSection me={me} />} />
+        <Route path="ajustes/invitar" element={<InvitePage />} />
         <Route path="equipo" element={<Navigate to="../ajustes" relative="path" replace />} />
       </Route>
       <Route element={<Layout me={me} />}>

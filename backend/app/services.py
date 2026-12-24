@@ -29,7 +29,9 @@ def lock_business(db: Session, business_id: uuid.UUID) -> None:
     )
 
 
-def create_invitation(db: Session, business: Business, email: str, role: Role) -> InvitationCreated:
+def create_invitation(
+    db: Session, business: Business, email: str, role: Role, name: str = ""
+) -> InvitationCreated:
     """Crea la invitación y reemplaza la anterior del mismo correo, si había."""
     lock_business(db, business.id)
     already_member = db.scalar(
@@ -47,12 +49,14 @@ def create_invitation(db: Session, business: Business, email: str, role: Role) -
     invitation = Invitation(
         business_id=business.id,
         email=email,
+        name=name,
         role=role,
         token_hash=token_hash,
         expires_at=datetime.now(UTC) + timedelta(days=settings.invitation_days),
     )
     db.add(invitation)
     db.flush()
+    db.refresh(invitation)
     # El token va después de # para que nunca llegue a los registros del servidor.
     return InvitationCreated(
         **InvitationOut.model_validate(invitation).model_dump(),

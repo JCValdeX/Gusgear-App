@@ -113,7 +113,7 @@ def list_invitations(access: OwnerAccess, db: Db) -> list[InvitationOut]:
 
 @router.post("/invitations", status_code=status.HTTP_201_CREATED)
 def invite_member(data: InvitationIn, access: OwnerAccess, db: Db) -> InvitationCreated:
-    invitation = create_invitation(db, access.business, data.email, data.role)
+    invitation = create_invitation(db, access.business, data.email, data.role, data.name)
     db.commit()
     return invitation
 

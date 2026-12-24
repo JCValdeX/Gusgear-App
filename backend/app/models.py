@@ -33,6 +33,8 @@ class Base(DeclarativeBase):
 
 class Role(enum.StrEnum):
     owner = "owner"
+    # Encargado: usa la caja, edita el menú y ve el resumen. No toca ajustes ni equipo.
+    manager = "manager"
     cashier = "cashier"
 
 
@@ -85,6 +87,9 @@ class Business(Base):
     slug: Mapped[str] = mapped_column(String(120), unique=True)
     currency: Mapped[str] = mapped_column(String(3), default="MXN")
     timezone: Mapped[str] = mapped_column(String(64), default="America/Monterrey")
+    business_type: Mapped[str] = mapped_column(String(40), server_default="")
+    phone: Mapped[str] = mapped_column(String(30), server_default="")
+    address: Mapped[str] = mapped_column(String(200), server_default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
@@ -122,6 +127,8 @@ class Invitation(Base):
     business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"))
     email: Mapped[str] = mapped_column(String(254))
     role: Mapped[Role] = mapped_column(role_type)
+    # Nombre sugerido por quien invita; la persona lo puede cambiar al aceptar.
+    name: Mapped[str] = mapped_column(String(100), server_default="")
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

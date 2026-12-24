@@ -27,6 +27,14 @@ STAFF_ROUTES = {
     ("POST", f"{PREFIX}/orders/{{order_id}}/cancel"),
 }
 
+# El encargado puede, además, editar el menú y ver el resumen y los cortes.
+# Ajustes y equipo son solo del dueño.
+OWNER_ONLY_PREFIXES = (f"{PREFIX}/members", f"{PREFIX}/invitations")
+
+
+def owner_only(method: str, path: str) -> bool:
+    return (method, path) == ("PUT", PREFIX) or path.startswith(OWNER_ONLY_PREFIXES)
+
 
 def business_routes() -> list[tuple[str, str]]:
     """Sale del esquema de la API, así que las rutas nuevas se prueban solas."""
@@ -48,8 +56,8 @@ def fill(path: str, business_id) -> str:
 
 @pytest.fixture
 def two_businesses(add_user, add_business):
-    ana, beto, caja = (add_user(f"{n}@test.com") for n in ("ana", "beto", "caja"))
-    tacos = add_business("Tacos Ana", {ana: Role.owner, caja: Role.cashier})
+    ana, beto, caja, lupe = (add_user(f"{n}@test.com") for n in ("ana", "beto", "caja", "lupe"))
+    tacos = add_business("Tacos Ana", {ana: Role.owner, caja: Role.cashier, lupe: Role.manager})
     cafe = add_business("Cafe Beto", {beto: Role.owner})
     return tacos, cafe
 
@@ -85,6 +93,18 @@ def test_platform_admin_is_not_a_member(method, path, two_businesses, add_user, 
 def test_cashier_cannot_use_owner_routes(method, path, two_businesses, login):
     tacos, _ = two_businesses
     assert login("caja@test.com").request(method, fill(path, tacos.id)).status_code == 403
+
+
+@pytest.mark.parametrize(("method", "path"), [r for r in business_routes() if owner_only(*r)])
+def test_manager_cannot_use_owner_routes(method, path, two_businesses, login):
+    tacos, _ = two_businesses
+    assert login("lupe@test.com").request(method, fill(path, tacos.id)).status_code == 403
+
+
+@pytest.mark.parametrize(("method", "path"), [r for r in business_routes() if not owner_only(*r)])
+def test_manager_can_use_the_rest(method, path, two_businesses, login):
+    tacos, _ = two_businesses
+    assert login("lupe@test.com").request(method, fill(path, tacos.id)).status_code != 403
 
 
 @pytest.mark.parametrize(("method", "path"), business_routes())
