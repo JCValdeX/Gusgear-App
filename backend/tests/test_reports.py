@@ -56,3 +56,14 @@ def test_only_owner_reports_and_only_admin_sees_all(tacos, login, outbox):
     url = f"/api/businesses/{tacos.id}/reports"
     assert login("lupe@test.com").post(url, json=REPORT).status_code == 403
     assert login("ana@test.com").get("/api/admin/reports").status_code == 403
+
+
+def test_reports_have_a_daily_limit(tacos, login, outbox, monkeypatch):
+    from app.security import report_limiter
+
+    monkeypatch.setattr(report_limiter, "max_attempts", 1)
+    ana = login("ana@test.com")
+    url = f"/api/businesses/{tacos.id}/reports"
+    assert ana.post(url, json=REPORT).status_code == 201
+    assert ana.post(url, json=REPORT).status_code == 429
+    assert len(outbox) <= 1

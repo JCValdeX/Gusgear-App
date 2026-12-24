@@ -22,6 +22,8 @@ def _valid_timezone(value: str) -> str:
 
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
+# Tope para precios, efectivo y el total de un pedido: un millón de pesos.
+MAX_CENTS = 100_000_000
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Token = Annotated[str, Field(min_length=20, max_length=100)]
 Timezone = Annotated[str, AfterValidator(_valid_timezone)]
@@ -79,8 +81,9 @@ class InvitationPreview(BaseModel):
 class AcceptInvitationIn(Input):
     token: Token
     password: Annotated[str, Field(max_length=128)]
-    # Obligatorio solo cuando la persona todavía no tiene cuenta.
+    # Obligatorios solo cuando la persona todavía no tiene cuenta.
     name: Name | None = None
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)] | None = None
 
 
 class InvitationIn(Input):
@@ -193,7 +196,7 @@ class ProductIn(Input):
     name: Name
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
     # Hasta $1,000,000.00.
-    price_cents: Annotated[int, Field(ge=0, le=100_000_000)]
+    price_cents: Annotated[int, Field(ge=0, le=MAX_CENTS)]
     category_id: uuid.UUID | None = None
     is_available: bool = True
 
@@ -220,7 +223,7 @@ class DetectedProduct(BaseModel):
 class ImportProduct(Input):
     name: Name
     category: CategoryName | None = None
-    price_cents: Annotated[int, Field(ge=0, le=100_000_000)]
+    price_cents: Annotated[int, Field(ge=0, le=MAX_CENTS)]
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
 
 
@@ -233,7 +236,7 @@ class MenuImportOut(BaseModel):
 
 
 # Caja
-Cents = Annotated[int, Field(ge=0, le=100_000_000)]
+Cents = Annotated[int, Field(ge=0, le=MAX_CENTS)]
 
 
 class CashSessionOut(BaseModel):

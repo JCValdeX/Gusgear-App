@@ -65,7 +65,8 @@
 
 Las invitaciones llegan por correo con un botón para aceptar. Si el correo no se puede mandar, la
 app muestra el enlace para compartirlo por WhatsApp. Cada enlace sirve una sola vez y vence a los
-7 días.
+7 días. Quien todavía no tiene cuenta recibe además un código de 6 números en su correo antes de
+crearla: así nadie puede crear una cuenta con un correo que no es suyo, aunque tenga el enlace.
 
 ## Correrla en tu computadora
 
@@ -106,7 +107,8 @@ Todo funciona sin esto. Para activarlo, llena estos datos en `backend/.env` (vie
 `.env.example`):
 
 - **Correos de invitación y avisos de reportes:** `SMTP_USER` y `SMTP_PASSWORD`. Con Gmail, usa una
-  "contraseña de aplicación". Sin ellos, las invitaciones se comparten con el enlace.
+  "contraseña de aplicación". Sin ellos, las invitaciones se comparten con el enlace, pero
+  **no se pueden crear cuentas nuevas**, porque el código de confirmación no tiene cómo llegar.
 - **Leer menús con foto o PDF:** `GEMINI_API_KEY` (tiene uso gratis para empezar). Con
   `MENU_AI=claude` se usa Claude Haiku en su lugar.
 

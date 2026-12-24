@@ -30,9 +30,17 @@ def lock_business(db: Session, business_id: uuid.UUID) -> None:
 
 
 def create_invitation(
-    db: Session, business: Business, email: str, role: Role, name: str = ""
+    db: Session,
+    business: Business,
+    email: str,
+    role: Role,
+    name: str = "",
+    created_by: User | None = None,
 ) -> InvitationCreated:
-    """Crea la invitación y reemplaza la anterior del mismo correo, si había."""
+    """Crea la invitación y reemplaza la anterior del mismo correo, si había.
+
+    created_by: el dueño que invita; None si es el administrador de la plataforma.
+    """
     lock_business(db, business.id)
     already_member = db.scalar(
         select(Membership.user_id)
@@ -51,6 +59,7 @@ def create_invitation(
         email=email,
         name=name,
         role=role,
+        created_by_id=created_by.id if created_by else None,
         token_hash=token_hash,
         expires_at=datetime.now(UTC) + timedelta(days=settings.invitation_days),
     )

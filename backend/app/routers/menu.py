@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import Db
-from app.deps import BusinessAccess, ManagerAccess, StaffAccess
+from app.deps import BusinessAccess, ManagerAccess, StaffAccess, within_daily_limit
 from app.menu_reader import MenuReadError, read_menu
 from app.models import Category, Product, ProductPhoto
 from app.schemas import (
@@ -23,6 +23,7 @@ from app.schemas import (
     ProductIn,
     ProductOut,
 )
+from app.security import menu_read_limiter
 
 router = APIRouter(prefix="/api/businesses/{business_id}", tags=["menú"])
 
@@ -274,6 +275,11 @@ async def read_menu_upload(
     # Después del permiso, igual que las fotos.
     upload: Annotated[tuple[bytes, str], Depends(read_menu_file)],
 ) -> list[DetectedProduct]:
+    within_daily_limit(
+        menu_read_limiter,
+        access,
+        "Ya se leyeron muchos menús hoy. Vuelve a intentar mañana o agrega los productos a mano",
+    )
     try:
         return await run_in_threadpool(read_menu, *upload)
     except MenuReadError as error:

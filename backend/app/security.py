@@ -33,7 +33,11 @@ def hash_token(token: str) -> str:
 
 
 class AttemptLimiter:
-    """Limita intentos fallidos por clave. Vive en memoria: vale para un solo proceso."""
+    """Limita cuántas veces se hace algo por clave en una ventana de tiempo.
+
+    Vive en memoria: vale para un solo proceso (así corre Gusgear hoy). Con varios procesos,
+    cada uno lleva su propia cuenta y el límite real se multiplica.
+    """
 
     def __init__(self, max_attempts: int, window_seconds: int):
         self.max_attempts = max_attempts
@@ -41,14 +45,16 @@ class AttemptLimiter:
         self._failures: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
-    def is_blocked(self, key: str) -> bool:
+    def hit(self, key: str) -> bool:
+        """Anota un intento y dice si cabe en el límite. Revisar y anotar van en un solo paso,
+        así varias peticiones al mismo tiempo no pasan todas antes de que se anote ninguna."""
         with self._lock:
             self._prune()
-            return len(self._failures.get(key, ())) >= self.max_attempts
-
-    def record_failure(self, key: str) -> None:
-        with self._lock:
-            self._failures[key].append(time.monotonic())
+            attempts = self._failures[key]
+            if len(attempts) >= self.max_attempts:
+                return False
+            attempts.append(time.monotonic())
+            return True
 
     def reset(self, key: str) -> None:
         with self._lock:
@@ -68,4 +74,20 @@ class AttemptLimiter:
                 del self._failures[key]
 
 
+DAY = 24 * 60 * 60
+
+# Contraseñas: por computadora y correo, y además por correo desde cualquier computadora,
+# para que probar desde muchas no sirva para adivinar la de una cuenta.
 login_limiter = AttemptLimiter(max_attempts=10, window_seconds=15 * 60)
+account_limiter = AttemptLimiter(max_attempts=50, window_seconds=15 * 60)
+# Lo que cuesta algo (correos desde nuestra cuenta, la IA de pago), por negocio y por día.
+invitation_limiter = AttemptLimiter(max_attempts=30, window_seconds=DAY)
+report_limiter = AttemptLimiter(max_attempts=10, window_seconds=DAY)
+menu_read_limiter = AttemptLimiter(max_attempts=20, window_seconds=DAY)
+LIMITERS = [
+    login_limiter,
+    account_limiter,
+    invitation_limiter,
+    report_limiter,
+    menu_read_limiter,
+]

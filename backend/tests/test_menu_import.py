@@ -207,3 +207,15 @@ def test_reader_fails_with_friendly_message(monkeypatch, setup, message):
     setup(monkeypatch)
     with pytest.raises(MenuReadError, match=message):
         read_menu(JPEG, "image/jpeg")
+
+
+def test_menu_reads_have_a_daily_limit(ana, url, fake_reader, monkeypatch):
+    from app.security import menu_read_limiter
+
+    monkeypatch.setattr(menu_read_limiter, "max_attempts", 1)
+    read = lambda: ana.post(  # noqa: E731
+        f"{url}/menu-import/read", content=JPEG, headers={"content-type": "image/jpeg"}
+    )
+    assert read().status_code == 200
+    assert read().status_code == 429
+    assert len(fake_reader) == 1

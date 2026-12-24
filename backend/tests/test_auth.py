@@ -57,3 +57,51 @@ def test_changes_from_other_sites_are_rejected(add_user, client):
     evil = client.post("/api/auth/login", json=data, headers={"origin": "https://malo.test"})
     own = client.post("/api/auth/login", json=data, headers={"origin": "http://app.test"})
     assert (evil.status_code, own.status_code) == (403, 200)
+
+
+def test_many_computers_cannot_guess_one_account(add_user, client):
+    """Cada computadora tiene 10 intentos, pero la cuenta tiene 50 en total."""
+    from app.security import login_limiter
+
+    add_user("ana@test.com")
+    for _ in range(5):
+        login_limiter.clear()  # como si llegara de otra computadora
+        for _ in range(10):
+            client.post("/api/auth/login", json={"email": "ana@test.com", "password": "x"})
+    login_limiter.clear()
+    response = client.post("/api/auth/login", json={"email": "ana@test.com", "password": PASSWORD})
+    assert response.status_code == 429
+
+
+def test_right_password_starts_the_count_again(add_user, client):
+    add_user("ana@test.com")
+    for _ in range(9):
+        client.post("/api/auth/login", json={"email": "ana@test.com", "password": "x"})
+    ok = client.post("/api/auth/login", json={"email": "ana@test.com", "password": PASSWORD})
+    assert ok.status_code == 200
+    for _ in range(9):
+        client.post("/api/auth/login", json={"email": "ana@test.com", "password": "x"})
+    again = client.post("/api/auth/login", json={"email": "ana@test.com", "password": PASSWORD})
+    assert again.status_code == 200
+
+
+def test_attempts_at_the_same_time_respect_the_limit():
+    """Muchas peticiones a la vez: solo pasan tantas como permite el límite."""
+    import threading
+
+    from app.security import AttemptLimiter
+
+    limiter = AttemptLimiter(max_attempts=10, window_seconds=60)
+    allowed = []
+    start = threading.Barrier(50)
+
+    def attempt():
+        start.wait()
+        allowed.append(limiter.hit("1.2.3.4|ana@test.com"))
+
+    threads = [threading.Thread(target=attempt) for _ in range(50)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert allowed.count(True) == 10

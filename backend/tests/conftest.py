@@ -15,10 +15,11 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
 from alembic import command  # noqa: E402
+from app import mailer  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base, Business, Membership, Role, User  # noqa: E402
-from app.security import hash_password, login_limiter  # noqa: E402
+from app.security import LIMITERS, hash_password  # noqa: E402
 
 PASSWORD = "una-clave-larga"
 PASSWORD_HASH = hash_password(PASSWORD)
@@ -38,7 +39,8 @@ def database():
 @pytest.fixture(autouse=True)
 def clean_state():
     yield
-    login_limiter.clear()
+    for limiter in LIMITERS:
+        limiter.clear()
     with engine.begin() as connection:
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())
@@ -58,6 +60,19 @@ def new_client():
 @pytest.fixture
 def client(new_client):
     return new_client()
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    """Guarda los correos en una lista en vez de mandarlos."""
+    sent = []
+
+    def fake_send(to, subject, text, html):
+        sent.append({"to": to, "subject": subject, "text": text, "html": html})
+        return True
+
+    monkeypatch.setattr(mailer, "send_email", fake_send)
+    return sent
 
 
 @pytest.fixture

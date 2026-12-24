@@ -10,7 +10,7 @@ from sqlalchemy.orm import joinedload
 
 from app.db import Db
 from app.models import Business, Membership, Role, User, UserSession
-from app.security import hash_token
+from app.security import AttemptLimiter, hash_token
 
 SESSION_COOKIE = "gusgear_session"
 
@@ -33,6 +33,12 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user, scope="function")]
+
+
+def within_daily_limit(limiter: AttemptLimiter, access: "BusinessAccess", message: str) -> None:
+    """Cuenta una vez más lo que hizo el negocio hoy; si ya llegó al límite, lo frena."""
+    if not limiter.hit(str(access.business.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, message)
 
 
 def require_platform_admin(user: CurrentUser) -> User:
