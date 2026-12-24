@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db import Db
 from app.deps import OwnerAccess, StaffAccess
+from app.mailer import send_invitation
 from app.models import Invitation, Membership, Role
 from app.schemas import (
     BusinessDetail,
@@ -115,7 +116,7 @@ def list_invitations(access: OwnerAccess, db: Db) -> list[InvitationOut]:
 def invite_member(data: InvitationIn, access: OwnerAccess, db: Db) -> InvitationCreated:
     invitation = create_invitation(db, access.business, data.email, data.role, data.name)
     db.commit()
-    return invitation
+    return send_invitation(invitation, access.business.name, access.user.name)
 
 
 @router.delete("/invitations/{invitation_id}", status_code=status.HTTP_204_NO_CONTENT)

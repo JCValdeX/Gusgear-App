@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.db import Db
 from app.deps import require_platform_admin
+from app.mailer import send_invitation
 from app.models import Business, Membership, Role
 from app.routers.businesses import to_member
 from app.schemas import (
@@ -71,7 +72,8 @@ def create_business(data: AdminBusinessIn, db: Db) -> AdminBusinessCreated:
     invitation = create_invitation(db, business, data.owner_email, Role.owner)
     db.commit()
     return AdminBusinessCreated(
-        business=to_admin_business(find_business(db, business.id)), invitation=invitation
+        business=to_admin_business(find_business(db, business.id)),
+        invitation=send_invitation(invitation, business.name, None),
     )
 
 
@@ -85,6 +87,7 @@ def update_business(business_id: uuid.UUID, data: AdminBusinessUpdate, db: Db) -
 
 @router.post("/{business_id}/invitations", status_code=status.HTTP_201_CREATED)
 def invite_owner(business_id: uuid.UUID, data: OwnerInvitationIn, db: Db) -> InvitationCreated:
-    invitation = create_invitation(db, find_business(db, business_id), data.email, Role.owner)
+    business = find_business(db, business_id)
+    invitation = create_invitation(db, business, data.email, Role.owner)
     db.commit()
-    return invitation
+    return send_invitation(invitation, business.name, None)

@@ -105,6 +105,8 @@ class InvitationOut(Output):
 class InvitationCreated(InvitationOut):
     # Solo se muestra una vez; después no se puede recuperar.
     invite_url: str
+    # Si el correo salió. Si no, quien invita comparte el enlace a mano.
+    email_sent: bool = False
 
 
 # Negocios

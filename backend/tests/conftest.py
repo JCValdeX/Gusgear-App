@@ -5,6 +5,9 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 os.environ["PUBLIC_URL"] = "http://app.test"
 os.environ["COOKIE_SECURE"] = "true"
+# Las pruebas nunca mandan correos de verdad.
+os.environ["SMTP_USER"] = ""
+os.environ["SMTP_PASSWORD"] = ""
 
 import pytest  # noqa: E402
 from alembic.config import Config  # noqa: E402
