@@ -11,6 +11,7 @@ import {
 } from '../api.ts'
 import { ErrorNote, formatMoney, Loading } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
+import { formatDay } from './CashCutPages.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { formatTime, Pill, useRegister } from './RegisterPage.tsx'
 
@@ -204,16 +205,7 @@ export function DashboardPage({ me }: { me: Me }) {
                     className="flex items-center justify-between gap-3 rounded-lg py-3 hover:bg-sand/60"
                   >
                     <span>
-                      <span className="block font-medium">
-                        {capitalize(
-                          new Date(cut.opened_at).toLocaleDateString('es-MX', {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'short',
-                            timeZone: business.timezone,
-                          }),
-                        ).replace(',', '').replace('.', '')}
-                      </span>
+                      <span className="block font-medium">{formatDay(cut.opened_at, business)}</span>
                       <span className="block text-sm text-muted">
                         Total vendido: {money(cut.total_sales_cents)}
                       </span>

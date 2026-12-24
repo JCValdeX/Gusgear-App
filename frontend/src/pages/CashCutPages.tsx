@@ -16,7 +16,7 @@ import { parsePrice } from './ProductPage.tsx'
 import { formatTime, MoneyInput, OrderCard, Pill, useRefreshRegister } from './RegisterPage.tsx'
 
 /** "Lunes 21 dic 2026" */
-function formatDay(iso: string, business: Business) {
+export function formatDay(iso: string, business: Business) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('es-MX', {
       weekday: 'long',
