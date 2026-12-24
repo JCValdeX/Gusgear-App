@@ -11,10 +11,11 @@ from sqlalchemy.orm import joinedload
 
 from app.config import settings
 from app.db import Db
-from app.deps import OwnerAccess, require_platform_admin
+from app.deps import OwnerAccess, require_platform_admin, within_daily_limit
 from app.mailer import send_email
 from app.models import Report, ReportStatus, User
 from app.schemas import AdminReportOut, AdminReportUpdate, ReportIn, ReportOut
+from app.security import report_limiter
 
 owner_router = APIRouter(prefix="/api/businesses/{business_id}", tags=["reportes"])
 admin_router = APIRouter(
@@ -67,6 +68,9 @@ def notify_admins(db: Db, report: Report, business_name: str, author: User) -> N
 
 @owner_router.post("/reports", status_code=status.HTTP_201_CREATED)
 def create_report(data: ReportIn, access: OwnerAccess, db: Db) -> ReportOut:
+    within_daily_limit(
+        report_limiter, access, "Ya mandaste muchos reportes hoy. Vuelve a intentar mañana"
+    )
     report = Report(business_id=access.business.id, author_id=access.user.id, **data.model_dump())
     db.add(report)
     db.commit()

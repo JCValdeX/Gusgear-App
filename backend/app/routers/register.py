@@ -21,6 +21,7 @@ from app.models import (
     Product,
 )
 from app.schemas import (
+    MAX_CENTS,
     CashCutDetail,
     CashCutOut,
     CashCutsOut,
@@ -110,7 +111,14 @@ def fill_order(db: Session, access: BusinessAccess, order: Order, data: OrderIn)
         )
         for position, item in enumerate(data.items)
     ]
-    order.total_cents = sum(i.unit_price_cents * i.quantity for i in order.items)
+    total = sum(i.unit_price_cents * i.quantity for i in order.items)
+    if total > MAX_CENTS:
+        # Casi siempre es un error al teclear la cantidad.
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "El pedido pasa de un millón. Revisa las cantidades",
+        )
+    order.total_cents = total
 
 
 def summarize(db: Session, sessions: list[CashSession]) -> dict[uuid.UUID, CashSummary]:

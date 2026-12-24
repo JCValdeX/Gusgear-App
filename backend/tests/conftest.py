@@ -19,7 +19,7 @@ from app import mailer  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base, Business, Membership, Role, User  # noqa: E402
-from app.security import hash_password, login_limiter  # noqa: E402
+from app.security import LIMITERS, hash_password  # noqa: E402
 
 PASSWORD = "una-clave-larga"
 PASSWORD_HASH = hash_password(PASSWORD)
@@ -39,7 +39,8 @@ def database():
 @pytest.fixture(autouse=True)
 def clean_state():
     yield
-    login_limiter.clear()
+    for limiter in LIMITERS:
+        limiter.clear()
     with engine.begin() as connection:
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())

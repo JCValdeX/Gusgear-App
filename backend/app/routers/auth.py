@@ -21,7 +21,14 @@ from app.schemas import (
     MeOut,
     MyBusiness,
 )
-from app.security import hash_password, hash_token, login_limiter, new_token, verify_password
+from app.security import (
+    account_limiter,
+    hash_password,
+    hash_token,
+    login_limiter,
+    new_token,
+    verify_password,
+)
 
 router = APIRouter(prefix="/api", tags=["sesión"])
 
@@ -37,15 +44,16 @@ MAX_CODE_FAILURES = 10
 
 def check_password(request: Request, email: str, password: str, user: User | None) -> None:
     key = f"{request.client.host if request.client else ''}|{email}"
-    if login_limiter.is_blocked(key):
+    # Cada intento cuenta antes de revisar la contraseña; si acierta, su cuenta vuelve a cero.
+    if not (login_limiter.hit(key) and account_limiter.hit(email)):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Demasiados intentos. Espera 15 minutos y vuelve a probar",
         )
     if not verify_password(password, user.password_hash if user else None):
-        login_limiter.record_failure(key)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Correo o contraseña incorrectos")
     login_limiter.reset(key)
+    account_limiter.reset(email)
 
 
 def start_session(db: Session, response: Response, user: User) -> None:

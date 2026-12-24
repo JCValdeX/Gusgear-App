@@ -5,7 +5,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.db import Db
-from app.deps import OwnerAccess, StaffAccess
+from app.deps import OwnerAccess, StaffAccess, within_daily_limit
 from app.mailer import send_invitation
 from app.models import Invitation, Membership, Role
 from app.schemas import (
@@ -18,6 +18,7 @@ from app.schemas import (
     MemberOut,
     MemberUpdate,
 )
+from app.security import invitation_limiter
 from app.services import create_invitation, lock_business
 
 router = APIRouter(prefix="/api/businesses/{business_id}", tags=["negocio"])
@@ -126,6 +127,9 @@ def list_invitations(access: OwnerAccess, db: Db) -> list[InvitationOut]:
 
 @router.post("/invitations", status_code=status.HTTP_201_CREATED)
 def invite_member(data: InvitationIn, access: OwnerAccess, db: Db) -> InvitationCreated:
+    within_daily_limit(
+        invitation_limiter, access, "Ya mandaste muchas invitaciones hoy. Vuelve a intentar mañana"
+    )
     invitation = create_invitation(
         db, access.business, data.email, data.role, data.name, created_by=access.user
     )

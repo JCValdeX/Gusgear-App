@@ -363,3 +363,20 @@ def test_failed_email_does_not_use_up_a_code(ana, tacos, client, db):
     response = client.post("/api/invitations/send-code", json={"token": token})
     assert response.status_code == 503
     assert db.scalar(select(Invitation)).codes_sent == 0
+
+
+def test_invitations_have_a_daily_limit_per_business(
+    ana, tacos, add_user, add_business, login, monkeypatch
+):
+    from app.security import invitation_limiter
+
+    monkeypatch.setattr(invitation_limiter, "max_attempts", 2)
+    invite(ana, tacos, "a@test.com")
+    invite(ana, tacos, "b@test.com")
+    third = ana.post(
+        f"/api/businesses/{tacos.id}/invitations", json={"email": "c@test.com", "role": "cashier"}
+    )
+    assert third.status_code == 429
+    # Otro negocio lleva su propia cuenta.
+    cafe = add_business("Cafe", {add_user("beto@test.com"): Role.owner})
+    invite(login("beto@test.com"), cafe, "c@test.com")

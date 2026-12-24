@@ -410,3 +410,14 @@ def test_new_order_waits_for_register_close(caja, url, menu):
     thread.join(10)
     # La caja ya se cerró: el pedido no queda escondido en un corte terminado.
     assert result["response"].status_code == 409
+
+
+def test_huge_total_gets_a_clear_message(caja, ana, url):
+    expensive = ana.post(f"{url}/products", json={"name": "Banquete", "price_cents": 999_900})
+    open_register(caja, url)
+    response = caja.post(
+        f"{url}/orders",
+        json={"kind": "here", "items": [{"product_id": expensive.json()["id"], "quantity": 999}]},
+    )
+    assert response.status_code == 422
+    assert "un millón" in response.json()["detail"]
