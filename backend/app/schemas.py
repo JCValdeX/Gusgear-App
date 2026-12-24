@@ -12,7 +12,7 @@ from pydantic import (
     StringConstraints,
 )
 
-from app.models import OrderKind, OrderStatus, PaymentMethod, Role
+from app.models import OrderKind, OrderStatus, PaymentMethod, ReportKind, ReportStatus, Role
 
 
 def _valid_timezone(value: str) -> str:
@@ -393,3 +393,36 @@ class DashboardOut(BaseModel):
 
 class DailySalesOut(BaseModel):
     days: list[DaySales]
+
+
+# Reportes
+ReportArea = Literal["caja", "menu", "resumen", "equipo", "otro"]
+
+
+class ReportIn(Input):
+    kind: ReportKind
+    area: ReportArea
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=2000)]
+
+
+class ReportOut(Output):
+    id: uuid.UUID
+    kind: ReportKind
+    area: str
+    message: str
+    status: ReportStatus
+    reply: str
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+class AdminReportOut(ReportOut):
+    business_id: uuid.UUID
+    business_name: str
+    author_name: str | None
+    author_email: str | None
+
+
+class AdminReportUpdate(Input):
+    status: ReportStatus
+    reply: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""

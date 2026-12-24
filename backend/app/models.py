@@ -306,3 +306,40 @@ class OrderItem(Base):
     quantity: Mapped[int]
     note: Mapped[str] = mapped_column(String(100), default="")
     position: Mapped[int] = mapped_column(default=0)
+
+
+class ReportKind(enum.StrEnum):
+    problem = "problem"
+    idea = "idea"
+    question = "question"
+
+
+class ReportStatus(enum.StrEnum):
+    open = "open"
+    resolved = "resolved"
+
+
+class Report(Base):
+    """Un problema, idea o duda que el dueño le manda a quien administra Gusgear."""
+
+    __tablename__ = "reports"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    kind: Mapped[ReportKind] = mapped_column(_str_enum(ReportKind, "report_kind"))
+    # Dónde pasó: caja, menú, resumen, equipo, otro.
+    area: Mapped[str] = mapped_column(String(30))
+    message: Mapped[str] = mapped_column(String(2000))
+    status: Mapped[ReportStatus] = mapped_column(
+        _str_enum(ReportStatus, "report_status"), default=ReportStatus.open, index=True
+    )
+    # Respuesta del admin; el dueño la ve en Ajustes.
+    reply: Mapped[str] = mapped_column(String(1000), server_default="")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    resolved_at: Mapped[datetime | None]
+
+    business: Mapped[Business] = relationship()
+    author: Mapped[User | None] = relationship()

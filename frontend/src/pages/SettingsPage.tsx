@@ -4,6 +4,7 @@ import { api, type Business, type Me } from '../api.ts'
 import { ME_KEY } from '../session.ts'
 import { ErrorNote, Icon, Input, Select } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
+import { ReportsSection } from './ReportsPages.tsx'
 import { PRIMARY_BUTTON, SettingsCard, TeamSection } from './TeamPage.tsx'
 
 const TIMEZONES: Record<string, string> = {
@@ -133,6 +134,7 @@ export function SettingsSection({ me }: { me: Me }) {
       </header>
       <BusinessForm />
       <TeamSection me={me} />
+      <ReportsSection />
     </div>
   )
 }

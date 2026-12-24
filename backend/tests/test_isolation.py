@@ -28,8 +28,8 @@ STAFF_ROUTES = {
 }
 
 # El encargado puede, además, editar el menú y ver el resumen y los cortes.
-# Ajustes y equipo son solo del dueño.
-OWNER_ONLY_PREFIXES = (f"{PREFIX}/members", f"{PREFIX}/invitations")
+# Ajustes, equipo y reportes son solo del dueño.
+OWNER_ONLY_PREFIXES = (f"{PREFIX}/members", f"{PREFIX}/invitations", f"{PREFIX}/reports")
 
 
 def owner_only(method: str, path: str) -> bool:
