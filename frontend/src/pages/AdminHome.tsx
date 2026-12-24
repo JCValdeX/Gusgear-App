@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { api, type AdminBusiness, type Me } from '../api.ts'
+import { api, REPORT_KINDS, type AdminBusiness, type AdminReport, type Me } from '../api.ts'
 import { ErrorNote, Icon, isExpired, Loading } from '../ui.tsx'
 import { ADMIN_KEY } from './AdminPage.tsx'
 
@@ -49,6 +49,11 @@ export function AdminHome({ me }: { me: Me }) {
 }
 
 function Summary({ businesses }: { businesses: AdminBusiness[] }) {
+  // Misma clave que la página de Reportes, para que se actualicen juntas.
+  const openReports = useQuery({
+    queryKey: ['admin', 'reports', 'open'],
+    queryFn: () => api<AdminReport[]>('GET', '/admin/reports?state=open'),
+  })
   const now = Date.now()
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
   const active = businesses.filter((business) => business.is_active)
@@ -83,8 +88,10 @@ function Summary({ businesses }: { businesses: AdminBusiness[] }) {
         <Stat label="Productos en menús" value="—">
           Llega con el menú
         </Stat>
-        <Stat label="Reportes abiertos" value="—" wide>
-          Llega con los reportes
+        <Stat label="Reportes por atender" value={openReports.data?.length ?? '—'} wide>
+          <Link to="/admin/reportes" className="font-medium text-brand underline-offset-2 hover:underline">
+            Ver reportes
+          </Link>
         </Stat>
       </section>
 
@@ -109,11 +116,34 @@ function Summary({ businesses }: { businesses: AdminBusiness[] }) {
         </section>
       ) : (
         <>
-          <Panel title="Reportes abiertos">
-            <p className="flex items-center gap-3 rounded-xl border border-line bg-sand px-4 py-3 text-sm text-muted">
-              <Icon name="flag" className="size-5" />
-              Aquí verás los problemas que te reporten tus clientes. Esta sección llega pronto.
-            </p>
+          <Panel
+            title="Reportes por atender"
+            actions={
+              <Link to="/admin/reportes" className={`${SECONDARY} max-lg:border-0 max-lg:text-brand`}>
+                Ver todos
+              </Link>
+            }
+          >
+            {openReports.data && openReports.data.length > 0 ? (
+              <ul className="divide-y divide-line">
+                {openReports.data.slice(0, 3).map((report) => (
+                  <li key={report.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
+                    <Icon name="flag" className="size-5 text-amber-700" />
+                    <div className="min-w-48 flex-1">
+                      <p className="font-medium">
+                        {report.business_name} · {REPORT_KINDS[report.kind]}
+                      </p>
+                      <p className="line-clamp-1 text-sm text-muted">{report.message}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex items-center gap-3 rounded-xl border border-line bg-sand px-4 py-3 text-sm text-muted">
+                <Icon name="flag" className="size-5" />
+                {openReports.data ? 'No hay reportes por atender. ¡Todo en orden!' : 'Cargando…'}
+              </p>
+            )}
           </Panel>
 
           <Panel
