@@ -122,7 +122,9 @@ def test_cashier_cannot_read_or_import(tacos, url, login, fake_reader):
 
 PRODUCTS = [
     menu_reader._Product(name=" Taco al pastor ", category="Tacos", price=25.5, description=""),
-    menu_reader._Product(name="Gringa", category="Tacos", price=None, description="Con queso"),
+    menu_reader._Product(
+        name="GRINGA  DE PASTOR", category="TACOS", price=None, description="Con queso"
+    ),
     menu_reader._Product(name="   ", category="Tacos", price=10, description=""),
     menu_reader._Product(name="Agua", category="Bebidas", price=-3, description=""),
 ]
@@ -157,13 +159,14 @@ def use_claude(monkeypatch, stop_reason="end_turn", products=None, error=None):
     monkeypatch.setattr(menu_reader, "_claude_client", lambda: client)
 
 
-EXPECTED = [("Taco al pastor", 2550), ("Gringa", None), ("Agua", None)]
+EXPECTED = [("Taco al pastor", 2550), ("Gringa de pastor", None), ("Agua", None)]
 
 
 def test_gemini_reads_menu(monkeypatch):
     sent = use_gemini(monkeypatch, parsed=menu_reader._Reading(products=PRODUCTS))
     result = read_menu(PDF, "application/pdf")
     assert [(p.name, p.price_cents) for p in result] == EXPECTED
+    assert [p.category for p in result] == ["Tacos", "Tacos", "Bebidas"]
     assert sent["model"] == settings.gemini_model
     assert sent["contents"][0].inline_data.mime_type == "application/pdf"
 

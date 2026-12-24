@@ -15,7 +15,8 @@ class Settings(BaseSettings):
     # Leer menús con IA: "gemini" (gratis para empezar) o "claude" (Haiku, de pago).
     menu_ai: Literal["gemini", "claude"] = "gemini"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-flash-latest"
+    # El "lite" tarda 1-2 segundos; el Flash normal tardaba más de 30.
+    gemini_model: str = "gemini-flash-lite-latest"
     # Vacío en tu computadora: se usa la sesión de `ant auth login`.
     anthropic_api_key: str = ""
 

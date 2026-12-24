@@ -65,8 +65,8 @@ def read_menu(content: bytes, media_type: str) -> list[DetectedProduct]:
         reading = _read_with_gemini(content, media_type)
     products = [
         DetectedProduct(
-            name=p.name.strip()[:100],
-            category=p.category.strip()[:60],
+            name=_tidy(p.name)[:100],
+            category=_tidy(p.category)[:60],
             price_cents=_to_cents(p.price),
             description=p.description.strip()[:300],
         )
@@ -78,6 +78,12 @@ def read_menu(content: bytes, media_type: str) -> list[DetectedProduct]:
             "No encontramos productos. Intenta con una foto más clara o con mejor luz."
         )
     return products
+
+
+def _tidy(text: str) -> str:
+    """ "TACOS DE ASADA" → "Tacos de asada": los menús suelen venir en mayúsculas."""
+    text = " ".join(text.split())
+    return text.capitalize() if text.isupper() else text
 
 
 def _to_cents(price: float | None) -> int | None:
@@ -97,8 +103,10 @@ def _gemini_client() -> genai.Client:
 
 
 def _read_with_gemini(content: bytes, media_type: str) -> _Reading:
+    # Hay que guardar el cliente: si se suelta, cierra la conexión a medio camino.
+    client = _gemini_client()
     try:
-        response = _gemini_client().models.generate_content(
+        response = client.models.generate_content(
             model=settings.gemini_model,
             contents=[
                 genai_types.Part.from_bytes(data=content, mime_type=media_type),
