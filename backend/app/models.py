@@ -129,6 +129,11 @@ class Invitation(Base):
     role: Mapped[Role] = mapped_column(role_type)
     # Nombre sugerido por quien invita; la persona lo puede cambiar al aceptar.
     name: Mapped[str] = mapped_column(String(100), server_default="")
+    # Quién la mandó; vacío si fue el administrador de la plataforma. Si esa persona deja
+    # de ser dueña, sus invitaciones pendientes se borran.
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

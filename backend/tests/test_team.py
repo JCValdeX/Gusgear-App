@@ -186,3 +186,81 @@ def test_owner_makes_a_cashier_manager(ana, tacos, add_user, login, db):
     product = {"name": "Taco", "price_cents": 2500}
     assert encargado.post(f"{url}/products", json=product).status_code == 201
     assert encargado.get(f"{url}/members").status_code == 403
+
+
+@pytest.fixture
+def two_owners(tacos, add_user, db, login):
+    """Ana y Beto son dueños de Tacos Ana."""
+    beto = add_user("beto@test.com")
+    db.add(Membership(business_id=tacos.id, user_id=beto.id, role=Role.owner))
+    db.commit()
+    return beto, login("beto@test.com")
+
+
+def test_removed_owner_invitations_stop_working(ana, tacos, two_owners, client):
+    beto, beto_client = two_owners
+    # Antes de irse, Beto se invita a otro correo suyo como dueño.
+    kept = invite(beto_client, tacos, email="beto.otro@test.com", role="owner")
+    from_ana = invite(ana, tacos, email="caja@test.com")
+
+    assert ana.delete(f"/api/businesses/{tacos.id}/members/{beto.id}").status_code == 204
+
+    accepted = client.post(
+        "/api/invitations/accept",
+        json={"token": token_of(kept), "name": "Beto", "password": PASSWORD},
+    )
+    assert accepted.status_code == 404
+    # Las invitaciones que mandó otra dueña siguen en pie.
+    pending = ana.get(f"/api/businesses/{tacos.id}/invitations").json()
+    assert [i["email"] for i in pending] == [from_ana["email"]]
+
+
+def test_demoted_owner_invitations_stop_working(ana, tacos, two_owners, client):
+    beto, beto_client = two_owners
+    kept = invite(beto_client, tacos, email="beto.otro@test.com", role="owner")
+
+    demoted = ana.put(f"/api/businesses/{tacos.id}/members/{beto.id}", json={"role": "manager"})
+    assert demoted.status_code == 200
+
+    accepted = client.post(
+        "/api/invitations/accept",
+        json={"token": token_of(kept), "name": "Beto", "password": PASSWORD},
+    )
+    assert accepted.status_code == 404
+
+
+def test_two_owners_cannot_remove_each_other_at_once(ana, tacos, two_owners):
+    """Los cambios del equipo van en fila: el segundo ve que ya solo queda un dueño."""
+    import threading
+
+    from app.db import SessionLocal
+    from app.services import lock_business
+
+    beto, beto_client = two_owners
+    result = {}
+    with SessionLocal() as other:
+        # "Otro dispositivo" está cambiando el equipo: Ana quita a Beto y aún no guarda.
+        lock_business(other, tacos.id)
+        thread = threading.Thread(
+            target=lambda: result.setdefault(
+                "response",
+                beto_client.delete(
+                    f"/api/businesses/{tacos.id}/members/{tacos.memberships[0].user_id}"
+                ),
+            )
+        )
+        thread.start()
+        thread.join(0.5)
+        assert thread.is_alive(), "el segundo cambio del equipo no esperó"
+        other.execute(
+            Membership.__table__.delete().where(
+                Membership.business_id == tacos.id, Membership.user_id == beto.id
+            )
+        )
+        other.commit()
+    thread.join(10)
+    # Cuando la petición de Beto avanza, Ana ya es la única dueña: no se puede quitar.
+    assert result["response"].status_code == 409
+    owners = select(Membership).where(Membership.business_id == tacos.id)
+    with SessionLocal() as check:
+        assert [m.role for m in check.scalars(owners)] == [Role.owner]
