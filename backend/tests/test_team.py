@@ -21,6 +21,14 @@ def token_of(invitation: dict) -> str:
     return invitation["invite_url"].split("#")[1]
 
 
+def new_account(client, token, outbox, name="Caja"):
+    """Pide el código, lo lee del correo y crea la cuenta con él."""
+    assert client.post("/api/invitations/send-code", json={"token": token}).status_code == 204
+    code = outbox[-1]["text"].split("\n\n")[1]
+    data = {"token": token, "name": name, "password": PASSWORD, "code": code}
+    return client.post("/api/invitations/accept", json=data)
+
+
 def invite(client, business, email="caja@test.com", role="cashier") -> dict:
     response = client.post(
         f"/api/businesses/{business.id}/invitations", json={"email": email, "role": role}
@@ -29,7 +37,7 @@ def invite(client, business, email="caja@test.com", role="cashier") -> dict:
     return response.json()
 
 
-def test_admin_creates_business_and_owner_joins(add_user, login, new_client):
+def test_admin_creates_business_and_owner_joins(add_user, login, new_client, outbox):
     add_user("admin@test.com", admin=True)
     admin = login("admin@test.com")
     created = admin.post(
@@ -49,9 +57,7 @@ def test_admin_creates_business_and_owner_joins(add_user, login, new_client):
         "role": "owner",
         "has_account": False,
     }
-    accepted = eva.post(
-        "/api/invitations/accept", json={"token": token, "name": "Eva", "password": PASSWORD}
-    )
+    accepted = new_account(eva, token, outbox, name="Eva")
     assert accepted.status_code == 200
     assert accepted.json()["businesses"][0]["role"] == "owner"
 
@@ -75,10 +81,11 @@ def test_same_name_gets_a_different_slug(add_user, login):
     assert len(slugs) == 2
 
 
-def test_invitation_works_once(ana, tacos, new_client):
-    data = {"token": token_of(invite(ana, tacos)), "name": "Caja", "password": PASSWORD}
-    assert new_client().post("/api/invitations/accept", json=data).status_code == 200
-    assert new_client().post("/api/invitations/accept", json=data).status_code == 404
+def test_invitation_works_once(ana, tacos, new_client, outbox):
+    token = token_of(invite(ana, tacos))
+    assert new_account(new_client(), token, outbox).status_code == 200
+    again = {"token": token, "name": "Caja", "password": PASSWORD, "code": "000000"}
+    assert new_client().post("/api/invitations/accept", json=again).status_code == 404
 
 
 def test_new_invitation_replaces_the_previous_one(ana, tacos, client):
@@ -264,3 +271,95 @@ def test_two_owners_cannot_remove_each_other_at_once(ana, tacos, two_owners):
     owners = select(Membership).where(Membership.business_id == tacos.id)
     with SessionLocal() as check:
         assert [m.role for m in check.scalars(owners)] == [Role.owner]
+
+
+# Código por correo: quien tiene el enlace (por ejemplo, el dueño que invitó) no puede crear
+# la cuenta de otra persona, porque el código solo llega al correo invitado.
+
+
+def test_new_account_needs_the_code_from_the_email(ana, tacos, client, outbox):
+    token = token_of(invite(ana, tacos))
+    data = {"token": token, "name": "Caja", "password": PASSWORD}
+    without = client.post("/api/invitations/accept", json=data)
+    assert without.status_code == 422
+
+    assert client.post("/api/invitations/send-code", json={"token": token}).status_code == 204
+    [email] = [e for e in outbox if "código" in e["subject"]]
+    assert email["to"] == "caja@test.com"
+    code = email["text"].split("\n\n")[1]
+    assert len(code) == 6 and code.isdigit()
+
+    wrong = "000000" if code != "000000" else "111111"
+    bad = client.post("/api/invitations/accept", json={**data, "code": wrong})
+    assert bad.status_code == 422
+    good = client.post("/api/invitations/accept", json={**data, "code": code})
+    assert good.status_code == 200
+
+
+def test_code_is_not_stored_in_plain_text(ana, tacos, client, outbox, db):
+    token = token_of(invite(ana, tacos))
+    client.post("/api/invitations/send-code", json={"token": token})
+    code = outbox[-1]["text"].split("\n\n")[1]
+    row = db.scalar(select(Invitation))
+    assert row.code_hash and code not in row.code_hash
+
+
+def test_code_expires(ana, tacos, client, outbox, db):
+    token = token_of(invite(ana, tacos))
+    client.post("/api/invitations/send-code", json={"token": token})
+    code = outbox[-1]["text"].split("\n\n")[1]
+    row = db.scalar(select(Invitation))
+    row.code_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.commit()
+    data = {"token": token, "name": "Caja", "password": PASSWORD, "code": code}
+    response = client.post("/api/invitations/accept", json=data)
+    assert response.status_code == 422
+    assert "venció" in response.json()["detail"]
+
+
+def test_too_many_wrong_codes_lock_the_invitation(ana, tacos, client, outbox):
+    from app.routers.auth import MAX_CODE_FAILURES
+
+    token = token_of(invite(ana, tacos))
+    client.post("/api/invitations/send-code", json={"token": token})
+    code = outbox[-1]["text"].split("\n\n")[1]
+    wrong = "000000" if code != "000000" else "111111"
+    data = {"token": token, "name": "Caja", "password": PASSWORD}
+    for _ in range(MAX_CODE_FAILURES):
+        client.post("/api/invitations/accept", json={**data, "code": wrong})
+    # Ni el código correcto sirve ya: hay que pedir otra invitación.
+    locked = client.post("/api/invitations/accept", json={**data, "code": code})
+    assert locked.status_code == 429
+
+
+def test_codes_wait_a_minute_and_have_a_limit(ana, tacos, client, outbox, db):
+    from app.routers.auth import MAX_CODES_SENT
+
+    token = token_of(invite(ana, tacos))
+    send = lambda: client.post("/api/invitations/send-code", json={"token": token})  # noqa: E731
+    assert send().status_code == 204
+    assert send().status_code == 429
+    row = db.scalar(select(Invitation))
+    for _ in range(MAX_CODES_SENT - 1):
+        row.code_expires_at = datetime.now(UTC) - timedelta(minutes=30)
+        db.commit()
+        assert send().status_code == 204
+        db.refresh(row)
+    row.code_expires_at = datetime.now(UTC) - timedelta(minutes=30)
+    db.commit()
+    assert send().status_code == 429
+    assert len(outbox) == 1 + MAX_CODES_SENT
+
+
+def test_existing_account_gets_no_code(ana, tacos, add_user, client, outbox):
+    add_user("caja@test.com")
+    token = token_of(invite(ana, tacos))
+    assert client.post("/api/invitations/send-code", json={"token": token}).status_code == 409
+
+
+def test_failed_email_does_not_use_up_a_code(ana, tacos, client, db):
+    """Sin datos de correo (como en las pruebas) no sale nada y se avisa."""
+    token = token_of(invite(ana, tacos))
+    response = client.post("/api/invitations/send-code", json={"token": token})
+    assert response.status_code == 503
+    assert db.scalar(select(Invitation)).codes_sent == 0

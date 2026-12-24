@@ -44,23 +44,9 @@ def send_email(to: str, subject: str, text: str, html: str) -> bool:
     return True
 
 
-def send_invitation(
-    invitation: InvitationCreated, business_name: str, invited_by: str | None
-) -> InvitationCreated:
-    """Manda la invitación por correo y dice si llegó al servidor de correo."""
-    role = ROLE_NAMES[invitation.role]
-    greeting = f"Hola, {invitation.name.split()[0]}:" if invitation.name else "Hola:"
-    who = f"{invited_by} te invitó" if invited_by else "Te invitaron"
-    days = settings.invitation_days
-    subject = f"Te invitaron a {business_name} en Gusgear"
-    text = (
-        f"{greeting}\n\n"
-        f"{who} a entrar a {business_name} en Gusgear como {role}.\n\n"
-        f"Abre este enlace para aceptar:\n{invitation.invite_url}\n\n"
-        f"El enlace sirve una sola vez y vence en {days} días.\n"
-        "Si no esperabas este correo, puedes ignorarlo."
-    )
-    html = f"""\
+def layout(body: str) -> str:
+    """El marco de todos los correos: fondo, tarjeta y logo. body va dentro de la tarjeta."""
+    return f"""\
 <!DOCTYPE html>
 <html lang="es">
 <body style="margin:0;padding:24px;background:#f7f3ea;
@@ -79,6 +65,32 @@ def send_invitation(
               <td style="font-size:22px;font-weight:bold;color:#1e4a28">Gusgear</td>
             </tr>
           </table>
+{body}        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
+"""
+
+
+def send_invitation(
+    invitation: InvitationCreated, business_name: str, invited_by: str | None
+) -> InvitationCreated:
+    """Manda la invitación por correo y dice si llegó al servidor de correo."""
+    role = ROLE_NAMES[invitation.role]
+    greeting = f"Hola, {invitation.name.split()[0]}:" if invitation.name else "Hola:"
+    who = f"{invited_by} te invitó" if invited_by else "Te invitaron"
+    days = settings.invitation_days
+    subject = f"Te invitaron a {business_name} en Gusgear"
+    text = (
+        f"{greeting}\n\n"
+        f"{who} a entrar a {business_name} en Gusgear como {role}.\n\n"
+        f"Abre este enlace para aceptar:\n{invitation.invite_url}\n\n"
+        f"El enlace sirve una sola vez y vence en {days} días.\n"
+        "Si no esperabas este correo, puedes ignorarlo."
+    )
+    html = layout(f"""\
           <p style="margin:0 0 12px;font-size:16px">{escape(greeting)}</p>
           <p style="margin:0 0 24px;font-size:16px;line-height:1.5">
             {escape(who)} a entrar a <strong>{escape(business_name)}</strong> como
@@ -97,12 +109,28 @@ def send_invitation(
           <p style="margin:0;font-size:14px;color:#6b5e52">
             Si no esperabas este correo, puedes ignorarlo.
           </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>
-"""
+""")
     sent = send_email(invitation.email, subject, text, html)
     return invitation.model_copy(update={"email_sent": sent})
+
+
+def send_invitation_code(email: str, business_name: str, code: str, minutes: int) -> bool:
+    """Manda el código para crear la cuenta. Devuelve si llegó al servidor de correo."""
+    subject = f"Tu código para entrar a {business_name}: {code}"
+    text = (
+        f"Tu código para crear tu cuenta en Gusgear es:\n\n{code}\n\n"
+        f"Vence en {minutes} minutos.\n"
+        "Si no estás creando una cuenta, ignora este correo: nadie puede entrar sin este código."
+    )
+    html = layout(f"""\
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.5">
+            Tu código para crear tu cuenta y entrar a <strong>{escape(business_name)}</strong>:
+          </p>
+          <p style="margin:0 0 24px;font-size:32px;font-weight:bold;letter-spacing:8px;
+                    color:#1e4a28">{code}</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#6b5e52">Vence en {minutes} minutos.</p>
+          <p style="margin:0;font-size:14px;color:#6b5e52">
+            Si no estás creando una cuenta, ignora este correo: nadie puede entrar sin este código.
+          </p>
+""")
+    return send_email(email, subject, text, html)

@@ -137,6 +137,12 @@ class Invitation(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Código que llega al correo para crear la cuenta: prueba que el correo es de la persona,
+    # no de quien tiene el enlace. Solo se guarda su hash.
+    code_hash: Mapped[str | None] = mapped_column(String(64))
+    code_expires_at: Mapped[datetime | None]
+    codes_sent: Mapped[int] = mapped_column(server_default="0")
+    code_failures: Mapped[int] = mapped_column(server_default="0")
 
     business: Mapped[Business] = relationship(back_populates="invitations")
 

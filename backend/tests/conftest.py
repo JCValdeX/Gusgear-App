@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
 from alembic import command  # noqa: E402
+from app import mailer  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base, Business, Membership, Role, User  # noqa: E402
@@ -58,6 +59,19 @@ def new_client():
 @pytest.fixture
 def client(new_client):
     return new_client()
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    """Guarda los correos en una lista en vez de mandarlos."""
+    sent = []
+
+    def fake_send(to, subject, text, html):
+        sent.append({"to": to, "subject": subject, "text": text, "html": html})
+        return True
+
+    monkeypatch.setattr(mailer, "send_email", fake_send)
+    return sent
 
 
 @pytest.fixture

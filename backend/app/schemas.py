@@ -79,8 +79,9 @@ class InvitationPreview(BaseModel):
 class AcceptInvitationIn(Input):
     token: Token
     password: Annotated[str, Field(max_length=128)]
-    # Obligatorio solo cuando la persona todavía no tiene cuenta.
+    # Obligatorios solo cuando la persona todavía no tiene cuenta.
     name: Name | None = None
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)] | None = None
 
 
 class InvitationIn(Input):

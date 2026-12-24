@@ -5,19 +5,6 @@ from app.models import Role
 
 
 @pytest.fixture
-def outbox(monkeypatch):
-    """Guarda los correos en una lista en vez de mandarlos."""
-    sent = []
-
-    def fake_send(to, subject, text, html):
-        sent.append({"to": to, "subject": subject, "text": text, "html": html})
-        return True
-
-    monkeypatch.setattr(mailer, "send_email", fake_send)
-    return sent
-
-
-@pytest.fixture
 def tacos(add_user, add_business):
     owner = add_user("ana@test.com")
     return add_business("Tacos <Ana>", {owner: Role.owner})
@@ -110,3 +97,17 @@ def test_email_carries_the_logo_inside(monkeypatch):
         "text/html",
         "image/png",
     ]
+
+
+def test_code_email_has_the_code_and_escapes_the_name(tacos, login, new_client, outbox):
+    invitation = login("ana@test.com").post(
+        f"/api/businesses/{tacos.id}/invitations",
+        json={"email": "lupe@test.com", "role": "cashier"},
+    )
+    token = invitation.json()["invite_url"].split("#")[1]
+    assert new_client().post("/api/invitations/send-code", json={"token": token}).status_code == 204
+    email = outbox[-1]
+    code = email["text"].split("\n\n")[1]
+    assert email["to"] == "lupe@test.com"
+    assert code in email["subject"] and code in email["html"]
+    assert "Tacos &lt;Ana&gt;" in email["html"]
