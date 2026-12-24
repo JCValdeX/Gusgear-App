@@ -137,19 +137,18 @@ function OpenRegister({ register }: { register: Register }) {
           <Icon name="unlock" className="size-5" />
           {open.isPending ? 'Abriendo…' : 'Abrir caja'}
         </button>
-        <span
-          className={`${SECONDARY_LINK} w-full cursor-default text-muted/70`}
-          title="Muy pronto podrás ver los cortes anteriores"
-        >
-          <Icon name="history" className="size-5" />
-          Ver historial de cortes <span className="text-xs">(pronto)</span>
-        </span>
+        {business.role === 'owner' && (
+          <Link to="cortes" className={`${SECONDARY_LINK} w-full`}>
+            <Icon name="history" className="size-5" />
+            Ver historial de cortes
+          </Link>
+        )}
       </form>
     </section>
   )
 }
 
-function MoneyInput({
+export function MoneyInput({
   label,
   hint,
   value,
@@ -221,13 +220,10 @@ function OrdersList({ register }: { register: Register }) {
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-3 sm:w-auto">
-          <span
-            className={`${SECONDARY_LINK} flex-1 cursor-default text-muted/70 sm:flex-none`}
-            title="Muy pronto podrás cerrar la caja y hacer el corte"
-          >
+          <Link to="cerrar" className={`${SECONDARY_LINK} flex-1 sm:flex-none`}>
             <Icon name="lock" className="size-5" />
-            Cerrar caja <span className="text-xs">(pronto)</span>
-          </span>
+            Cerrar caja
+          </Link>
           <Link to="nuevo" className={`${PRIMARY_LINK} flex-1 sm:flex-none`}>
             <Icon name="add" className="size-5" />
             Nuevo pedido
@@ -395,7 +391,7 @@ function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) 
   )
 }
 
-function Pill({ className, children }: { className: string; children: React.ReactNode }) {
+export function Pill({ className, children }: { className: string; children: React.ReactNode }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${className}`}

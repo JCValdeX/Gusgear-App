@@ -17,6 +17,8 @@ STAFF_ROUTES = {
     ("GET", f"{PREFIX}/photos/{{photo_id}}"),
     ("GET", f"{PREFIX}/register"),
     ("POST", f"{PREFIX}/register/open"),
+    ("GET", f"{PREFIX}/register/summary"),
+    ("POST", f"{PREFIX}/register/close"),
     ("GET", f"{PREFIX}/orders"),
     ("POST", f"{PREFIX}/orders"),
     ("PUT", f"{PREFIX}/orders/{{order_id}}"),
