@@ -350,3 +350,74 @@ def test_cut_shows_its_orders(caja, ana, url, menu, add_user, add_business, logi
     other = add_business("Cafe", {add_user("beto@test.com"): Role.owner})
     beto = login("beto@test.com")
     assert beto.get(f"/api/businesses/{other.id}/cash-cuts/{cut['id']}").status_code == 404
+
+
+# Dos dispositivos a la vez. Otra conexión hace de "el otro dispositivo": toma el candado,
+# cambia algo y guarda; la petición que llegó mientras tanto debe esperar y verlo.
+
+
+def run_meanwhile(request):
+    """Lanza la petición en otro hilo y confirma que se queda esperando el candado."""
+    import threading
+
+    result = {}
+    thread = threading.Thread(target=lambda: result.setdefault("response", request()))
+    thread.start()
+    thread.join(0.5)
+    assert thread.is_alive(), "la petición no esperó el candado"
+    return thread, result
+
+
+def test_pay_waits_for_cancel_on_another_device(caja, url, menu):
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import Order, OrderStatus
+
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+    with SessionLocal() as other:
+        row = other.scalar(select(Order).where(Order.id == order["id"]).with_for_update())
+        thread, result = run_meanwhile(
+            lambda: caja.post(f"{url}/orders/{order['id']}/pay", json={"method": "cash"})
+        )
+        row.status = OrderStatus.cancelled
+        other.commit()
+    thread.join(10)
+    # Ya estaba cancelado: no se cobra, y el corte no pierde dinero.
+    assert result["response"].status_code == 409
+
+
+def test_new_order_waits_for_register_close(caja, url, menu):
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import Business, CashSession
+
+    open_register(caja, url)
+    with SessionLocal() as other:
+        other.scalar(select(Business).with_for_update())
+        thread, result = run_meanwhile(
+            lambda: caja.post(
+                f"{url}/orders",
+                json={"kind": "here", "items": [{"product_id": menu["pastor"], "quantity": 1}]},
+            )
+        )
+        other.scalar(select(CashSession)).closed_at = datetime.now(UTC)
+        other.commit()
+    thread.join(10)
+    # La caja ya se cerró: el pedido no queda escondido en un corte terminado.
+    assert result["response"].status_code == 409
+
+
+def test_huge_total_gets_a_clear_message(caja, ana, url):
+    expensive = ana.post(f"{url}/products", json={"name": "Banquete", "price_cents": 999_900})
+    open_register(caja, url)
+    response = caja.post(
+        f"{url}/orders",
+        json={"kind": "here", "items": [{"product_id": expensive.json()["id"], "quantity": 999}]},
+    )
+    assert response.status_code == 422
+    assert "un millón" in response.json()["detail"]

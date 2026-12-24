@@ -1,11 +1,11 @@
 import uuid
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.db import Db
-from app.deps import OwnerAccess, StaffAccess
+from app.deps import OwnerAccess, StaffAccess, within_daily_limit
 from app.mailer import send_invitation
 from app.models import Invitation, Membership, Role
 from app.schemas import (
@@ -18,6 +18,7 @@ from app.schemas import (
     MemberOut,
     MemberUpdate,
 )
+from app.security import invitation_limiter
 from app.services import create_invitation, lock_business
 
 router = APIRouter(prefix="/api/businesses/{business_id}", tags=["negocio"])
@@ -82,12 +83,23 @@ def ensure_another_owner(db: Session, membership: Membership) -> None:
         )
 
 
+def drop_their_invitations(db: Session, membership: Membership) -> None:
+    """Quien deja de ser dueño ya no puede meter gente con invitaciones que mandó antes."""
+    db.execute(
+        delete(Invitation).where(
+            Invitation.business_id == membership.business_id,
+            Invitation.created_by_id == membership.user_id,
+        )
+    )
+
+
 @router.put("/members/{user_id}")
 def update_member(user_id: uuid.UUID, data: MemberUpdate, access: OwnerAccess, db: Db) -> MemberOut:
     lock_business(db, access.business.id)
     membership = find_member(db, access.business.id, user_id)
     if data.role != Role.owner:
         ensure_another_owner(db, membership)
+        drop_their_invitations(db, membership)
     membership.role = data.role
     db.commit()
     return to_member(membership)
@@ -98,6 +110,7 @@ def remove_member(user_id: uuid.UUID, access: OwnerAccess, db: Db) -> None:
     lock_business(db, access.business.id)
     membership = find_member(db, access.business.id, user_id)
     ensure_another_owner(db, membership)
+    drop_their_invitations(db, membership)
     db.delete(membership)
     db.commit()
 
@@ -114,7 +127,12 @@ def list_invitations(access: OwnerAccess, db: Db) -> list[InvitationOut]:
 
 @router.post("/invitations", status_code=status.HTTP_201_CREATED)
 def invite_member(data: InvitationIn, access: OwnerAccess, db: Db) -> InvitationCreated:
-    invitation = create_invitation(db, access.business, data.email, data.role, data.name)
+    within_daily_limit(
+        invitation_limiter, access, "Ya mandaste muchas invitaciones hoy. Vuelve a intentar mañana"
+    )
+    invitation = create_invitation(
+        db, access.business, data.email, data.role, data.name, created_by=access.user
+    )
     db.commit()
     return send_invitation(invitation, access.business.name, access.user.name)
 

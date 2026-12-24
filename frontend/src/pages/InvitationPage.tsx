@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { api, ROLE_NAMES, type InvitationPreview, type Me } from '../api.ts'
 import { switchSession } from '../session.ts'
@@ -16,12 +17,19 @@ export function InvitationPage() {
     // Al aceptarla deja de existir; volver a consultarla mostraría un error falso.
     staleTime: Infinity,
   })
+  // Cuentas nuevas: primero llega un código al correo, para probar que el correo es suyo.
+  const [codesSent, setCodesSent] = useState(0)
+  const sendCode = useMutation({
+    mutationFn: () => api('POST', '/invitations/send-code', { token }),
+    onSuccess: () => setCodesSent((n) => n + 1),
+  })
   const accept = useMutation({
     mutationFn: (form: FormData) =>
       api<Me>('POST', '/invitations/accept', {
         token,
         password: form.get('password'),
         name: form.get('name') ?? undefined,
+        code: form.get('code') ?? undefined,
       }),
     onSuccess: (me) => {
       // Por si había otra cuenta abierta en este navegador.
@@ -50,39 +58,86 @@ export function InvitationPage() {
           ? 'Ya tienes cuenta: confirma con tu contraseña.'
           : 'Crea tu cuenta para continuar.'}
       </p>
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          accept.mutate(new FormData(event.currentTarget))
-        }}
-      >
-        <Input label="Correo" type="email" value={email} readOnly autoComplete="username" />
-        {!has_account && (
+      {!has_account && codesSent === 0 ? (
+        <div className="space-y-4">
+          <Input label="Correo" type="email" value={email} readOnly autoComplete="username" />
+          <p className="text-sm text-stone-700">
+            Primero confirmamos que el correo es tuyo: te mandamos un código de 6 números.
+          </p>
+          <ErrorNote error={sendCode.error} />
+          <Button
+            className="w-full"
+            disabled={sendCode.isPending}
+            onClick={() => sendCode.mutate()}
+          >
+            {sendCode.isPending ? 'Mandando…' : 'Mandarme el código'}
+          </Button>
+        </div>
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            accept.mutate(new FormData(event.currentTarget))
+          }}
+        >
+          <Input label="Correo" type="email" value={email} readOnly autoComplete="username" />
+          {!has_account && (
+            <Input
+              label="Código del correo"
+              name="code"
+              hint={`Lo mandamos a ${email}. Vence en 15 minutos.`}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+            />
+          )}
+          {!has_account && (
+            <Input
+              label="Tu nombre"
+              name="name"
+              defaultValue={name}
+              autoComplete="name"
+              maxLength={100}
+              required
+            />
+          )}
           <Input
-            label="Tu nombre"
-            name="name"
-            defaultValue={name}
-            autoComplete="name"
-            maxLength={100}
+            label="Contraseña"
+            name="password"
+            type="password"
+            hint={has_account ? undefined : 'Mínimo 10 caracteres'}
+            minLength={has_account ? undefined : 10}
+            maxLength={128}
+            autoComplete={has_account ? 'current-password' : 'new-password'}
             required
           />
-        )}
-        <Input
-          label="Contraseña"
-          name="password"
-          type="password"
-          hint={has_account ? undefined : 'Mínimo 10 caracteres'}
-          minLength={has_account ? undefined : 10}
-          maxLength={128}
-          autoComplete={has_account ? 'current-password' : 'new-password'}
-          required
-        />
-        <ErrorNote error={accept.error} />
-        <Button type="submit" className="w-full" disabled={accept.isPending}>
-          {accept.isPending ? 'Entrando…' : 'Unirme'}
-        </Button>
-      </form>
+          {codesSent > 1 && !sendCode.isPending && (
+            <p role="status" className="text-sm text-brand">
+              Listo, te mandamos otro código. Usa el más nuevo.
+            </p>
+          )}
+          <ErrorNote error={accept.error ?? sendCode.error} />
+          <Button type="submit" className="w-full" disabled={accept.isPending}>
+            {accept.isPending ? 'Entrando…' : 'Unirme'}
+          </Button>
+          {!has_account && (
+            <Button
+              look="secondary"
+              className="w-full"
+              disabled={sendCode.isPending}
+              onClick={() => {
+                accept.reset()
+                sendCode.mutate()
+              }}
+            >
+              {sendCode.isPending ? 'Mandando…' : 'Mandar otro código'}
+            </Button>
+          )}
+        </form>
+      )}
     </Welcome>
   )
 }
