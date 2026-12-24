@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import type { CreatedInvitation } from './api.ts'
 
 const FIELD =
@@ -77,7 +77,7 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
 export function ErrorNote({ error }: { error: Error | null }) {
   if (!error) return null
   return (
-    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+    <p role="alert" className="animate-enter rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
       {error.message}
     </p>
   )
@@ -416,7 +416,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialog}
-      onClose={onCancel}
+      onClose={() => afterDialogExit(onCancel)}
       aria-labelledby="confirm-title"
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-card bg-white p-0 shadow-xl"
     >
@@ -447,5 +447,60 @@ export function ConfirmDialog({
         </div>
       </div>
     </dialog>
+  )
+}
+
+/** Lo que tarda una ventana en irse (ver dialog en index.css): se quita después de animarse. */
+const DIALOG_EXIT_MS = 200
+
+/** Llama a `done` cuando la ventana ya terminó de irse, para que se vea su salida. */
+export function afterDialogExit(done: () => void) {
+  setTimeout(done, DIALOG_EXIT_MS)
+}
+
+/**
+ * Píldora que se desliza detrás de la opción elegida de unas pestañas o un selector.
+ * Se pone dentro del contenedor (que debe ser `relative`); busca la opción marcada con
+ * aria-selected o aria-pressed y se mueve hasta ella. `value` es la opción elegida.
+ */
+export function SlidingPill({ value, className }: { value: unknown; className: string }) {
+  const pill = useRef<HTMLSpanElement>(null)
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  // La primera vez aparece en su lugar; desde ahí se desliza.
+  const [ready, setReady] = useState(false)
+
+  useLayoutEffect(() => {
+    const parent = pill.current?.parentElement
+    if (!parent) return
+    const measure = () => {
+      const chosen = parent.querySelector<HTMLElement>('[aria-selected="true"], [aria-pressed="true"]')
+      setBox(
+        chosen && {
+          x: chosen.offsetLeft,
+          y: chosen.offsetTop,
+          w: chosen.offsetWidth,
+          h: chosen.offsetHeight,
+        },
+      )
+    }
+    measure()
+    // Si cambia el tamaño (otra pantalla, se carga un número), se vuelve a medir.
+    const observer = new ResizeObserver(measure)
+    observer.observe(parent)
+    for (const option of parent.children) if (option !== pill.current) observer.observe(option)
+    const frame = requestAnimationFrame(() => setReady(true))
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [value])
+
+  return (
+    <span
+      ref={pill}
+      aria-hidden="true"
+      className={`absolute top-0 left-0 ${ready ? 'pill' : ''} ${box ? '' : 'hidden'} ${className}`}
+      style={box ? { transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h } : undefined}
+    />
   )
 }

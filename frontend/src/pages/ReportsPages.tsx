@@ -137,7 +137,9 @@ export function ReportsSection() {
         <ErrorNote error={send.error} />
         <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line pt-5">
           <p role="status" className="text-sm font-medium text-brand">
-            {send.isSuccess && '¡Gracias! Recibimos tu reporte.'}
+            {send.isSuccess && (
+              <span className="animate-enter inline-block">¡Gracias! Recibimos tu reporte.</span>
+            )}
           </p>
           <button type="submit" className={PRIMARY_BUTTON} disabled={send.isPending}>
             <Icon name="send" className="size-5" />

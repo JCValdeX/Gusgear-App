@@ -9,7 +9,7 @@ import {
   type Me,
   type PaymentMethod,
 } from '../api.ts'
-import { ErrorNote, formatMoney, Loading, Skeleton } from '../ui.tsx'
+import { ErrorNote, Loading, Skeleton, SlidingPill, formatMoney } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { formatDay } from './CashCutPages.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
@@ -335,7 +335,7 @@ function BarChart({
         {active !== null && (
           <div
             role="status"
-            className="pointer-events-none absolute bottom-full z-10 mb-2 -translate-x-1/2 rounded-lg bg-ink px-3 py-1.5 text-sm whitespace-nowrap text-white shadow-lg"
+            className="animate-tip pointer-events-none absolute bottom-full z-10 mb-2 -translate-x-1/2 rounded-lg bg-ink px-3 py-1.5 text-sm whitespace-nowrap text-white shadow-lg"
             style={{ left: `${((active + 0.5) / bars.length) * 100}%` }}
           >
             {bars[active]!.tooltip}
@@ -394,15 +394,16 @@ function DailyChart({ business, today }: { business: Business; today: string }) 
           : `Total: ${money(total)} · Pasa el mouse o toca una barra para ver el detalle`
       }
       action={
-        <div className="flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
+        <div className="relative flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
+          <SlidingPill value={monthsAgo} className="rounded-lg bg-white shadow-sm" />
           {['Este mes', 'Mes pasado'].map((label, index) => (
             <button
               key={label}
               type="button"
               aria-pressed={monthsAgo === index}
               onClick={() => setMonthsAgo(index)}
-              className={`min-h-11 rounded-lg px-4 text-sm font-medium ${
-                monthsAgo === index ? 'bg-white shadow-sm' : 'text-muted hover:text-ink'
+              className={`relative min-h-11 rounded-lg px-4 text-sm font-medium ${
+                monthsAgo === index ? 'text-ink' : 'text-muted hover:text-ink'
               }`}
             >
               {label}

@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
+import { Toaster } from 'sonner'
 import { ApiError } from './api.ts'
 import { App } from './App.tsx'
 import './index.css'
@@ -32,6 +33,20 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <App />
       </BrowserRouter>
+      {/* Avisos flotantes (por ejemplo, "Pedido cobrado"). Abajo al centro, arriba de la barra del celular. */}
+      <Toaster
+        position="bottom-center"
+        mobileOffset={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
+        toastOptions={{
+          style: {
+            fontFamily: 'inherit',
+            borderRadius: 'var(--radius-card)',
+            borderColor: 'var(--color-line)',
+            color: 'var(--color-ink)',
+          },
+          classNames: { description: '!text-muted', icon: '!text-leaf' },
+        }}
+      />
     </QueryClientProvider>
   </StrictMode>,
 )

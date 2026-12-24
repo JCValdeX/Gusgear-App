@@ -287,7 +287,7 @@ function ProductCard({ product, category }: { product: Product; category: string
         >
           <span
             aria-hidden="true"
-            className={`size-2 rounded-full ${available ? 'bg-leaf' : 'bg-amber-950'}`}
+            className={`size-2 rounded-full transition-colors duration-200 ${available ? 'bg-leaf' : 'bg-amber-950'}`}
           />
           {available ? 'Disponible' : 'No disponible'}
         </button>

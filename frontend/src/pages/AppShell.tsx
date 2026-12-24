@@ -113,7 +113,7 @@ export function AppShell({
         <div className="mx-auto max-w-6xl space-y-6 lg:space-y-8">
           <ErrorNote error={logout.error} />
           {/* key: al cambiar de pantalla, la nueva entra con un fundido corto. */}
-          <div key={pathname} className="animate-enter space-y-6 lg:space-y-8">
+          <div key={pathname} className="animate-screen space-y-6 lg:space-y-8">
             {children ?? <Outlet />}
           </div>
         </div>

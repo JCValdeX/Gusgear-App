@@ -9,7 +9,8 @@ import {
   type PaymentMethod,
   type Register,
 } from '../api.ts'
-import { ErrorNote, formatMoney, Icon, Loading, type IconName } from '../ui.tsx'
+import { toast } from 'sonner'
+import { ErrorNote, Icon, Loading, SlidingPill, afterDialogExit, formatMoney, type IconName } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
@@ -232,7 +233,8 @@ function OrdersList({ register }: { register: Register }) {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Filtrar pedidos" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Filtrar pedidos" className="relative flex flex-wrap gap-2">
+        <SlidingPill value={filter} className="rounded-full bg-brand" />
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -240,9 +242,9 @@ function OrdersList({ register }: { register: Register }) {
             role="tab"
             aria-selected={filter === tab.id}
             onClick={() => setFilter(tab.id)}
-            className={`flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
+            className={`relative flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
               filter === tab.id
-                ? 'border-brand bg-brand text-white'
+                ? 'border-transparent text-white'
                 : 'border-line bg-white hover:bg-sand'
             }`}
           >
@@ -440,6 +442,7 @@ export function ChargeDialog({
   const business = useBusiness()
   const refresh = useRefreshRegister(business.id)
   const dialog = useRef<HTMLDialogElement>(null)
+  const paid = useRef(false)
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [received, setReceived] = useState('')
   const money = (cents: number) => formatMoney(cents, business.currency)
@@ -465,14 +468,22 @@ export function ChargeDialog({
     },
     onSuccess: () => {
       refresh()
-      onDone(true)
+      // Confirmación que no estorba: se va sola y deja ver el cambio que hay que dar.
+      toast.success(`Pedido #${order.number} cobrado`, {
+        description:
+          method === 'cash' && change !== null && change > 0
+            ? `Cambio: ${money(change)}`
+            : `${money(order.total_cents)} · ${PAYMENT_NAMES[method]}`,
+      })
+      paid.current = true
+      dialog.current?.close()
     },
   })
 
   return (
     <dialog
       ref={dialog}
-      onClose={() => onDone(false)}
+      onClose={() => afterDialogExit(() => onDone(paid.current))}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 shadow-xl"
     >
       <form
@@ -551,7 +562,7 @@ export function ChargeDialog({
             {change !== null && (
               <p
                 aria-live="polite"
-                className={`flex items-center justify-between rounded-xl border px-4 py-3 font-semibold ${
+                className={`animate-enter flex items-center justify-between rounded-xl border px-4 py-3 font-semibold ${
                   shortCash
                     ? 'border-amber-300 bg-amber-50 text-amber-900'
                     : 'border-leaf/50 bg-brand-soft text-brand'

@@ -9,7 +9,7 @@ import {
   type CashCuts,
   type OpenCashSummary,
 } from '../api.ts'
-import { ErrorNote, formatMoney, Icon, Loading } from '../ui.tsx'
+import { ErrorNote, Icon, Loading, SlidingPill, formatMoney } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
@@ -270,15 +270,16 @@ export function CashCutsPage() {
         back={<BackLink to="..">Caja</BackLink>}
         title="Historial de cortes"
         action={
-          <div className="flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
+          <div className="relative flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
+            <SlidingPill value={monthsAgo} className="rounded-lg bg-white shadow-sm" />
             {['Este mes', 'Mes pasado'].map((label, index) => (
               <button
                 key={label}
                 type="button"
                 aria-pressed={monthsAgo === index}
                 onClick={() => setMonthsAgo(index)}
-                className={`min-h-11 rounded-lg px-4 font-medium ${
-                  monthsAgo === index ? 'bg-white shadow-sm' : 'text-muted hover:text-ink'
+                className={`relative min-h-11 rounded-lg px-4 font-medium ${
+                  monthsAgo === index ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
                 {label}
@@ -425,7 +426,8 @@ export function CashCutDetailPage() {
       </section>
       {cut.notes && <p className="rounded-xl bg-sand px-4 py-3 text-sm">“{cut.notes}”</p>}
 
-      <div role="tablist" aria-label="Filtrar pedidos" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Filtrar pedidos" className="relative flex flex-wrap gap-2">
+        <SlidingPill value={filter} className="rounded-full bg-brand" />
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -433,8 +435,8 @@ export function CashCutDetailPage() {
             role="tab"
             aria-selected={filter === tab.id}
             onClick={() => setFilter(tab.id)}
-            className={`flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
-              filter === tab.id ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-sand'
+            className={`relative flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
+              filter === tab.id ? 'border-transparent text-white' : 'border-line bg-white hover:bg-sand'
             }`}
           >
             {tab.label}

@@ -297,7 +297,7 @@ function OrderForm({
           ) : (
             <ul className="divide-y divide-line">
               {lines.map((line) => (
-                <li key={line.product_id} className="space-y-2 py-3">
+                <li key={line.product_id} className="animate-enter space-y-2 py-3">
                   <div className="flex justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium">{line.name}</p>
