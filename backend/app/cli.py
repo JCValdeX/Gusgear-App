@@ -31,8 +31,15 @@ def create_admin(email: str, name: str) -> None:
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.email == email))
         if user:
+            # Quien creó la cuenta pudo no ser el dueño del correo (por ejemplo, aceptando
+            # una invitación ajena): contraseña nueva y fuera todas sus sesiones.
+            print(
+                f"{email} ya tiene cuenta. Ponle una contraseña nueva para hacerlo administrador."
+            )
+            user.password_hash = hash_password(ask_password())
             user.is_platform_admin = True
-            print(f"{email} ya tenía cuenta; ahora es administrador.")
+            db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+            print("Ahora es administrador. Se cerraron todas sus sesiones.")
         else:
             db.add(
                 User(

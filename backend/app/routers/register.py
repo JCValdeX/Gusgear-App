@@ -53,11 +53,19 @@ def require_open_session(db: Session, access: BusinessAccess) -> CashSession:
     return session
 
 
+def lock_business(db: Session, access: BusinessAccess) -> None:
+    """Pone en fila lo que cambia la caja: tomar pedidos y cerrarla."""
+    db.scalar(select(Business.id).where(Business.id == access.business.id).with_for_update())
+
+
 def find_order(db: Session, access: BusinessAccess, order_id: uuid.UUID) -> Order:
+    """Trae el pedido para cambiarlo. Lo bloquea hasta guardar: si dos dispositivos lo
+    cobran, editan o cancelan a la vez, el segundo espera y ve lo que hizo el primero."""
     order = db.scalar(
         select(Order)
         .options(selectinload(Order.items))
         .where(Order.id == order_id, Order.business_id == access.business.id)
+        .with_for_update(of=Order)
     )
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido no encontrado")
@@ -228,9 +236,10 @@ def list_orders(access: StaffAccess, db: Db) -> list[OrderOut]:
 
 @router.post("/orders", status_code=status.HTTP_201_CREATED)
 def create_order(data: OrderIn, access: StaffAccess, db: Db) -> OrderOut:
+    # Primero el candado y luego la caja: así nadie la cierra mientras se toma el pedido,
+    # y dos cajas no sacan el mismo número.
+    lock_business(db, access)
     session = require_open_session(db, access)
-    # Bloquea el negocio un instante para que dos cajas no saquen el mismo número.
-    db.scalar(select(Business.id).where(Business.id == access.business.id).with_for_update())
     last = db.scalar(select(func.max(Order.number)).where(Order.business_id == access.business.id))
     order = Order(business_id=access.business.id, session_id=session.id, number=(last or 0) + 1)
     fill_order(db, access, order, data)
@@ -314,6 +323,8 @@ def register_summary(access: StaffAccess, db: Db) -> OpenCashSummary:
 
 @router.post("/register/close")
 def close_register(data: CloseRegisterIn, access: StaffAccess, db: Db) -> CashCutOut:
+    # El mismo candado que al tomar un pedido: no puede entrar uno nuevo mientras se cierra.
+    lock_business(db, access)
     session = require_open_session(db, access)
     pending = unpaid_orders(db, session)
     if pending:
@@ -325,7 +336,11 @@ def close_register(data: CloseRegisterIn, access: StaffAccess, db: Db) -> CashCu
     now = datetime.now(UTC)
     # Los que ya se pagaron pero no se marcaron listos se dan por entregados.
     for order in db.scalars(
-        select(Order).where(Order.session_id == session.id, Order.status == OrderStatus.open)
+        select(Order).where(
+            Order.session_id == session.id,
+            Order.status == OrderStatus.open,
+            Order.paid_at.is_not(None),
+        )
     ):
         order.ready_at = order.ready_at or now
         order.status = OrderStatus.closed
