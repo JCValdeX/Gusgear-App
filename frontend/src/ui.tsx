@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import type { CreatedInvitation } from './api.ts'
 
 const FIELD =
@@ -77,14 +77,110 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
 export function ErrorNote({ error }: { error: Error | null }) {
   if (!error) return null
   return (
-    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+    <p role="alert" className="animate-enter rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
       {error.message}
     </p>
   )
 }
 
-export function Loading() {
-  return <p className="p-6 text-center text-stone-600">Cargando…</p>
+/** Bloque gris con brillo que ocupa el lugar de algo que está cargando. */
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`skeleton rounded-xl ${className}`} />
+}
+
+function SkeletonCard({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`space-y-3 rounded-card border border-line bg-white p-5 shadow-sm ${className}`}>
+      {children}
+    </div>
+  )
+}
+
+const SKELETONS = {
+  // Resumen: saludo, 6 tarjetas, gráfica y dos paneles.
+  dashboard: (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-4 w-44" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <SkeletonCard key={i}>
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-4 w-40" />
+          </SkeletonCard>
+        ))}
+      </div>
+      <SkeletonCard>
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-48 w-full" />
+      </SkeletonCard>
+    </div>
+  ),
+  // Tarjetas en cuadrícula: pedidos de la caja o productos del menú.
+  cards: (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: 6 }, (_, i) => (
+        <SkeletonCard key={i}>
+          <div className="flex justify-between gap-3">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-6 w-16 rounded-full" />
+          </div>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-11 w-full" />
+        </SkeletonCard>
+      ))}
+    </div>
+  ),
+  // Lista de filas: equipo, cortes, reportes, negocios.
+  list: (
+    <SkeletonCard className="space-y-0 divide-y divide-line">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
+          <Skeleton className="size-11 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+          <Skeleton className="h-9 w-20" />
+        </div>
+      ))}
+    </SkeletonCard>
+  ),
+  // Formulario: un producto, un corte.
+  form: (
+    <SkeletonCard className="mx-auto max-w-xl space-y-5">
+      <Skeleton className="h-8 w-48" />
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ))}
+      <Skeleton className="h-12 w-full" />
+    </SkeletonCard>
+  ),
+}
+
+/**
+ * Lo que se ve mientras algo carga: un esqueleto con la forma de la pantalla.
+ * Aparece solo si la carga tarda más de 200 ms, para no parpadear cuando es rápida.
+ */
+export function Loading({ shape = 'list' }: { shape?: keyof typeof SKELETONS }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setShow(true), 200)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <div role="status" aria-busy="true" className={show ? 'animate-enter' : ''}>
+      <span className="sr-only">Cargando…</span>
+      {show && SKELETONS[shape]}
+    </div>
+  )
 }
 
 /** Pantalla centrada para entrar a la app. */
@@ -290,4 +386,121 @@ export function Icon({ name, className = 'size-6' }: { name: IconName; className
 
 export function formatMoney(cents: number, currency: string) {
   return (cents / 100).toLocaleString('es-MX', { style: 'currency', currency })
+}
+
+/**
+ * Confirmación para lo que no se puede deshacer, con el mismo diseño en toda la app
+ * (en lugar de la ventana gris del navegador). Escape o "No" la cierran sin hacer nada.
+ */
+export function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  cancelLabel = 'No, regresar',
+  busy = false,
+  onConfirm,
+  onCancel,
+}: {
+  title: string
+  message?: ReactNode
+  confirmLabel: string
+  cancelLabel?: string
+  busy?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      onClose={() => afterDialogExit(onCancel)}
+      aria-labelledby="confirm-title"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-card bg-white p-0 shadow-xl"
+    >
+      <div className="space-y-5 p-6">
+        <div className="space-y-2">
+          <h2 id="confirm-title" className="font-display text-xl font-semibold text-balance">
+            {title}
+          </h2>
+          {message && <p className="text-sm text-pretty text-muted">{message}</p>}
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => dialog.current?.close()}
+            className="min-h-11 rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className="min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60"
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+/** Lo que tarda una ventana en irse (ver dialog en index.css): se quita después de animarse. */
+const DIALOG_EXIT_MS = 200
+
+/** Llama a `done` cuando la ventana ya terminó de irse, para que se vea su salida. */
+export function afterDialogExit(done: () => void) {
+  setTimeout(done, DIALOG_EXIT_MS)
+}
+
+/**
+ * Píldora que se desliza detrás de la opción elegida de unas pestañas o un selector.
+ * Se pone dentro del contenedor (que debe ser `relative`); busca la opción marcada con
+ * aria-selected o aria-pressed y se mueve hasta ella. `value` es la opción elegida.
+ */
+export function SlidingPill({ value, className }: { value: unknown; className: string }) {
+  const pill = useRef<HTMLSpanElement>(null)
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  // La primera vez aparece en su lugar; desde ahí se desliza.
+  const [ready, setReady] = useState(false)
+
+  useLayoutEffect(() => {
+    const parent = pill.current?.parentElement
+    if (!parent) return
+    const measure = () => {
+      const chosen = parent.querySelector<HTMLElement>('[aria-selected="true"], [aria-pressed="true"]')
+      setBox(
+        chosen && {
+          x: chosen.offsetLeft,
+          y: chosen.offsetTop,
+          w: chosen.offsetWidth,
+          h: chosen.offsetHeight,
+        },
+      )
+    }
+    measure()
+    // Si cambia el tamaño (otra pantalla, se carga un número), se vuelve a medir.
+    const observer = new ResizeObserver(measure)
+    observer.observe(parent)
+    for (const option of parent.children) if (option !== pill.current) observer.observe(option)
+    const frame = requestAnimationFrame(() => setReady(true))
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [value])
+
+  return (
+    <span
+      ref={pill}
+      aria-hidden="true"
+      className={`absolute top-0 left-0 ${ready ? 'pill' : ''} ${box ? '' : 'hidden'} ${className}`}
+      style={box ? { transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h } : undefined}
+    />
+  )
 }

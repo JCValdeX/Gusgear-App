@@ -9,7 +9,8 @@ import {
   type PaymentMethod,
   type Register,
 } from '../api.ts'
-import { ErrorNote, formatMoney, Icon, Loading, type IconName } from '../ui.tsx'
+import { toast } from 'sonner'
+import { ErrorNote, Icon, Loading, SlidingPill, afterDialogExit, formatMoney, type IconName } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
@@ -89,7 +90,7 @@ export function RegisterPage() {
   const register = useRegister(business.id)
 
   if (register.error) return <ErrorNote error={register.error} />
-  if (!register.data) return <Loading />
+  if (!register.data) return <Loading shape="cards" />
   if (!register.data.session) return <OpenRegister register={register.data} />
   return <OrdersList register={register.data} />
 }
@@ -219,19 +220,21 @@ function OrdersList({ register }: { register: Register }) {
             {formatMoney(register.sales_cents, business.currency)}
           </p>
         </div>
-        <div className="flex w-full flex-wrap gap-3 sm:w-auto">
-          <Link to="cerrar" className={`${SECONDARY_LINK} flex-1 sm:flex-none`}>
-            <Icon name="lock" className="size-5" />
+        <div className="flex w-full gap-3 sm:w-auto">
+          <Link to="cerrar" className={`${SECONDARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-4`}>
+            {/* En pantallas angostas sin ícono, para que ambos quepan en un renglón. */}
+            <Icon name="lock" className="size-5 max-[400px]:hidden" />
             Cerrar caja
           </Link>
-          <Link to="nuevo" className={`${PRIMARY_LINK} flex-1 sm:flex-none`}>
-            <Icon name="add" className="size-5" />
+          <Link to="nuevo" className={`${PRIMARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-6`}>
+            <Icon name="add" className="size-5 max-[400px]:hidden" />
             Nuevo pedido
           </Link>
         </div>
       </header>
 
-      <div role="tablist" aria-label="Filtrar pedidos" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Filtrar pedidos" className="relative flex flex-wrap gap-2">
+        <SlidingPill value={filter} className="rounded-full bg-brand" />
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -239,13 +242,14 @@ function OrdersList({ register }: { register: Register }) {
             role="tab"
             aria-selected={filter === tab.id}
             onClick={() => setFilter(tab.id)}
-            className={`flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
+            className={`relative flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
               filter === tab.id
-                ? 'border-brand bg-brand text-white'
+                ? 'border-transparent text-white'
                 : 'border-line bg-white hover:bg-sand'
             }`}
           >
             {tab.label}
+            {orders.data && (
             <span
               className={`grid min-w-6 place-items-center rounded-full px-1.5 text-xs tabular-nums ${
                 filter === tab.id ? 'bg-white text-brand' : 'bg-sand text-muted'
@@ -253,12 +257,13 @@ function OrdersList({ register }: { register: Register }) {
             >
               {tab.count}
             </span>
+            )}
           </button>
         ))}
       </div>
 
       {!orders.data ? (
-        <Loading />
+        <Loading shape="cards" />
       ) : shown.length === 0 ? (
         <section className="rounded-card border border-dashed border-line bg-white p-8 text-center text-muted">
           {all.length === 0 ? 'Todavía no hay pedidos. Toca "Nuevo pedido" para empezar.' : 'No hay pedidos aquí.'}
@@ -284,20 +289,24 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   const refresh = useRefreshRegister(business.id)
   const now = useNow()
   const isOpen = order.status === 'open'
-  // El cronómetro mide cuánto tardó en estar listo, aunque todavía no se cobre.
-  const running = isOpen && !order.ready_at
-  const stoppedAt = order.ready_at ?? order.closed_at
-  const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
-
+  // "Listo" se ve al instante, sin esperar al servidor; si falla, se regresa.
+  const [readyNow, setReadyNow] = useState<string | null>(null)
   const ready = useMutation({
     mutationFn: () => api('POST', `/businesses/${business.id}/orders/${order.id}/ready`),
+    onMutate: () => setReadyNow(new Date(now).toISOString()),
+    onError: () => setReadyNow(null),
     onSuccess: refresh,
   })
+  const readyAt = order.ready_at ?? readyNow
+  // El cronómetro mide cuánto tardó en estar listo, aunque todavía no se cobre.
+  const running = isOpen && !readyAt
+  const stoppedAt = readyAt ?? order.closed_at
+  const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
 
   const statusPill = !isOpen ? (
     <Pill className="bg-sand text-muted">{order.status === 'closed' ? 'Cerrado' : 'Cancelado'}</Pill>
-  ) : order.ready_at ? (
-    <Pill className="bg-brand-soft text-brand">
+  ) : readyAt ? (
+    <Pill className="animate-pop bg-brand-soft text-brand">
       <Icon name="done" className="size-3.5" /> Listo
     </Pill>
   ) : (
@@ -309,18 +318,17 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   const readyButton = (className: string, text: string) => (
     <button
       type="button"
-      className={`${SECONDARY_LINK} ${className}`}
+      className={`${SECONDARY_LINK} whitespace-nowrap ${className}`}
       onClick={() => ready.mutate()}
-      disabled={ready.isPending}
     >
       <Icon name="done" className="size-5" />
-      {ready.isPending ? 'Guardando…' : text}
+      {text}
     </button>
   )
 
   return (
     <li
-      className={`flex flex-col gap-3 rounded-card border bg-white p-5 shadow-sm ${
+      className={`animate-enter flex flex-col gap-3 rounded-card border bg-white p-5 shadow-sm ${
         isOpen ? 'border-leaf/60' : 'border-line'
       } ${order.status === 'cancelled' ? 'opacity-70' : ''}`}
     >
@@ -376,17 +384,22 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
       </div>
 
       {onCharge && isOpen && !order.paid_at && (
-        <div className="flex flex-wrap gap-2">
-          <Link to={order.id} className={`${SECONDARY_LINK} px-3`} aria-label="Editar pedido">
+        <div className="flex gap-2">
+          <Link to={order.id} className={`${SECONDARY_LINK} shrink-0 px-2.5`} aria-label="Editar pedido">
             <Icon name="edit" className="size-5" />
           </Link>
-          {!order.ready_at && readyButton('px-3', 'Listo')}
-          <button type="button" className={`${PRIMARY_LINK} flex-1 px-3`} onClick={onCharge}>
-            Cobrar y cerrar
+          {!readyAt && readyButton('shrink-0 px-2.5', 'Listo')}
+          {/* Junto a "Listo" no cabe el texto largo en un renglón. */}
+          <button
+            type="button"
+            className={`${PRIMARY_LINK} min-w-0 flex-1 px-3 whitespace-nowrap`}
+            onClick={onCharge}
+          >
+            {readyAt ? 'Cobrar y cerrar' : 'Cobrar'}
           </button>
         </div>
       )}
-      {onCharge && isOpen && order.paid_at && readyButton('w-full', 'Marcar listo')}
+      {onCharge && isOpen && order.paid_at && !readyAt && readyButton('w-full', 'Marcar listo')}
       <ErrorNote error={ready.error} />
     </li>
   )
@@ -429,6 +442,7 @@ export function ChargeDialog({
   const business = useBusiness()
   const refresh = useRefreshRegister(business.id)
   const dialog = useRef<HTMLDialogElement>(null)
+  const paid = useRef(false)
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [received, setReceived] = useState('')
   const money = (cents: number) => formatMoney(cents, business.currency)
@@ -454,15 +468,23 @@ export function ChargeDialog({
     },
     onSuccess: () => {
       refresh()
-      onDone(true)
+      // Confirmación que no estorba: se va sola y deja ver el cambio que hay que dar.
+      toast.success(`Pedido #${order.number} cobrado`, {
+        description:
+          method === 'cash' && change !== null && change > 0
+            ? `Cambio: ${money(change)}`
+            : `${money(order.total_cents)} · ${PAYMENT_NAMES[method]}`,
+      })
+      paid.current = true
+      dialog.current?.close()
     },
   })
 
   return (
     <dialog
       ref={dialog}
-      onClose={() => onDone(false)}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 shadow-xl backdrop:bg-ink/40"
+      onClose={() => afterDialogExit(() => onDone(paid.current))}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 shadow-xl"
     >
       <form
         method="dialog"
@@ -540,7 +562,7 @@ export function ChargeDialog({
             {change !== null && (
               <p
                 aria-live="polite"
-                className={`flex items-center justify-between rounded-xl border px-4 py-3 font-semibold ${
+                className={`animate-enter flex items-center justify-between rounded-xl border px-4 py-3 font-semibold ${
                   shortCash
                     ? 'border-amber-300 bg-amber-50 text-amber-900'
                     : 'border-leaf/50 bg-brand-soft text-brand'

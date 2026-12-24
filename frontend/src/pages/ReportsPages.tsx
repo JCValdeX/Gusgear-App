@@ -16,7 +16,7 @@ import { PRIMARY_BUTTON, SettingsCard } from './TeamPage.tsx'
 const TEXTAREA =
   'mt-1.5 block w-full rounded-xl border border-line bg-white px-4 py-3 text-base focus:outline-2 focus:outline-offset-1 focus:outline-leaf'
 const SMALL_BUTTON =
-  'inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
+  'press inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
 
 function formatWhen(iso: string) {
   return new Date(iso).toLocaleString('es-MX', {
@@ -137,7 +137,9 @@ export function ReportsSection() {
         <ErrorNote error={send.error} />
         <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line pt-5">
           <p role="status" className="text-sm font-medium text-brand">
-            {send.isSuccess && '¡Gracias! Recibimos tu reporte.'}
+            {send.isSuccess && (
+              <span className="animate-enter inline-block">¡Gracias! Recibimos tu reporte.</span>
+            )}
           </p>
           <button type="submit" className={PRIMARY_BUTTON} disabled={send.isPending}>
             <Icon name="send" className="size-5" />
@@ -220,7 +222,7 @@ export function AdminReportsPage() {
       {reports.error ? (
         <ErrorNote error={reports.error} />
       ) : !reports.data ? (
-        <Loading />
+        <Loading shape="list" />
       ) : reports.data.length === 0 ? (
         <p className="rounded-card border border-line bg-white p-8 text-center text-muted">
           {state === 'open' ? 'No hay reportes por atender. ¡Todo en orden!' : 'Aún no hay reportes resueltos.'}

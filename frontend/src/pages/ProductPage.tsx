@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type Category, type Product, type ProductInput } from '../api.ts'
-import { Button, ErrorNote, Icon, Input, Loading } from '../ui.tsx'
+import { Button, ErrorNote, Icon, Input, Loading, ConfirmDialog } from '../ui.tsx'
 import { useBusiness } from './BusinessPage.tsx'
 import {
   categoriesKey,
@@ -24,7 +24,7 @@ export function ProductPage() {
   const { products, categories, error } = useMenu(business)
 
   if (error) return <ErrorNote error={error} />
-  if (!products.data || !categories.data) return <Loading />
+  if (!products.data || !categories.data) return <Loading shape="form" />
   const product = productId ? products.data.find((p) => p.id === productId) : undefined
   if (productId && !product) {
     return (
@@ -110,6 +110,7 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
     onSuccess: backToMenu,
   })
 
+  const [confirming, setConfirming] = useState(false)
   const remove = useMutation({
     mutationFn: () => api('DELETE', `${base}/products/${product?.id}`),
     onSuccess: backToMenu,
@@ -274,16 +275,22 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
             <button
               type="button"
               disabled={save.isPending || remove.isPending}
-              onClick={() => {
-                if (confirm(`¿Eliminar “${product.name}”? Esto no se puede deshacer.`)) {
-                  remove.mutate()
-                }
-              }}
+              onClick={() => setConfirming(true)}
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-50 font-medium text-red-800 hover:bg-red-100 disabled:opacity-60"
             >
               <Icon name="trash" className="size-5" />
               Eliminar producto
             </button>
+          )}
+          {product && confirming && (
+            <ConfirmDialog
+              title={`¿Eliminar “${product.name}”?`}
+              message="Esto no se puede deshacer. Los pedidos anteriores lo conservan con su nombre y precio."
+              confirmLabel="Sí, eliminar"
+              busy={remove.isPending}
+              onConfirm={() => remove.mutate(undefined, { onSettled: () => setConfirming(false) })}
+              onCancel={() => setConfirming(false)}
+            />
           )}
         </div>
       </form>

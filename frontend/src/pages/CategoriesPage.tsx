@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, type Category } from '../api.ts'
-import { Button, ErrorNote, Icon, Input, Loading } from '../ui.tsx'
+import { Button, ErrorNote, Icon, Input, Loading, ConfirmDialog } from '../ui.tsx'
 import { useBusiness } from './BusinessPage.tsx'
 import { categoriesKey, productsKey, SECONDARY_LINK, useMenu } from './MenuPage.tsx'
 
@@ -32,7 +32,7 @@ export function CategoriesPage() {
   })
 
   if (error) return <ErrorNote error={error} />
-  if (!products.data || !categories.data) return <Loading />
+  if (!products.data || !categories.data) return <Loading shape="list" />
   const list = categories.data
   const counts = new Map<string, number>()
   for (const product of products.data) {
@@ -125,6 +125,7 @@ function CategoryRow({
       return refresh()
     },
   })
+  const [confirming, setConfirming] = useState(false)
   const remove = useMutation({ mutationFn: () => api('DELETE', url), onSuccess: refresh })
 
   const iconButton =
@@ -179,17 +180,25 @@ function CategoryRow({
             className={`${iconButton} hover:text-red-800`}
             disabled={remove.isPending}
             aria-label={`Borrar ${category.name}`}
-            onClick={() => {
-              const note =
-                products > 0
-                  ? ` Sus ${products === 1 ? 'producto quedará' : `${products} productos quedarán`} en “Sin categoría”.`
-                  : ''
-              if (confirm(`¿Borrar la categoría “${category.name}”?${note}`)) remove.mutate()
-            }}
+            onClick={() => setConfirming(true)}
           >
             <Icon name="trash" className="size-5" />
           </button>
         </div>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title={`¿Borrar la categoría “${category.name}”?`}
+          message={
+            products > 0
+              ? `Sus ${products === 1 ? 'producto quedará' : `${products} productos quedarán`} en “Sin categoría”.`
+              : 'No tiene productos.'
+          }
+          confirmLabel="Sí, borrar"
+          busy={remove.isPending}
+          onConfirm={() => remove.mutate(undefined, { onSettled: () => setConfirming(false) })}
+          onCancel={() => setConfirming(false)}
+        />
       )}
       <ErrorNote error={rename.error ?? remove.error} />
     </li>

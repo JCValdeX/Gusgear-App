@@ -47,7 +47,7 @@ export function InvitationPage() {
       </Welcome>
     )
   }
-  if (!preview.data) return <Loading />
+  if (!preview.data) return <Loading shape="form" />
 
   const { business_name, email, name, role, has_account } = preview.data
   return (
@@ -115,7 +115,7 @@ export function InvitationPage() {
             required
           />
           {codesSent > 1 && !sendCode.isPending && (
-            <p role="status" className="text-sm text-brand">
+            <p role="status" className="animate-enter text-sm text-brand">
               Listo, te mandamos otro código. Usa el más nuevo.
             </p>
           )}

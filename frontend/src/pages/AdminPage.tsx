@@ -25,7 +25,7 @@ export function AdminPage() {
       <NewBusinessCard />
       <h1 className="text-xl font-semibold">Negocios</h1>
       <ErrorNote error={businesses.error} />
-      {businesses.isPending && <Loading />}
+      {businesses.isPending && <Loading shape="list" />}
       {businesses.data?.length === 0 && (
         <p className="text-stone-700">Todavía no hay negocios. Agrega el primero arriba.</p>
       )}

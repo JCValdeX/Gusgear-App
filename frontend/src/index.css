@@ -21,11 +21,309 @@
   --radius-card: 20px;
 }
 
+/*
+ * Curvas de movimiento (skills de Emil Kowalski). Toda animación de la app usa una de estas:
+ * ease-out para lo que entra o sale, ease-in-out para lo que se mueve en pantalla,
+ * ease-drawer para las hojas que suben en el celular (la curva de iOS).
+ */
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @layer base {
   body {
     @apply bg-cream text-ink antialiased;
   }
   button {
     @apply cursor-pointer disabled:cursor-default;
+  }
+}
+
+/*
+ * Pulido al estilo Apple (skill apple-design).
+ * Respuesta al instante: todo lo que se toca se hunde un poquito al presionarlo.
+ */
+@layer base {
+  button:not(:disabled),
+  a.press,
+  label.press {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled):active,
+  a.press:active,
+  label.press:active {
+    transform: scale(0.97);
+  }
+
+  /* Títulos grandes: letras un poco más juntas, como el texto grande de Apple. */
+  h1.font-display {
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Confirma con un "pop" cuando algo cambia, por ejemplo al agregar un producto. */
+@keyframes pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop {
+  animation: pop 260ms var(--ease-out);
+}
+
+/* Esqueleto de carga: gris arena con un brillo que pasa despacio. */
+.skeleton {
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.65) 50%,
+      transparent 70%
+    )
+    var(--color-sand);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* Entrada suave de algo nuevo: una tarjeta, una línea del pedido, un mensaje. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.animate-enter {
+  /* backwards y no both: al terminar no deja transform, que rompería los elementos fijos. */
+  animation: enter 220ms var(--ease-out) backwards;
+}
+
+/*
+ * Cambio de pantalla: solo un fundido corto. Se ve en cada cambio de sección, así que va
+ * rápido y sin desplazamiento para no hacer sentir lenta la navegación.
+ */
+.animate-screen {
+  animation: fade 150ms var(--ease-out) backwards;
+}
+
+/* Recuadro de detalle de la gráfica: aparece desde la barra. Entre barras cambia al instante. */
+@keyframes tip {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+.animate-tip {
+  transform-origin: bottom center;
+  animation: tip 125ms var(--ease-out);
+}
+
+/*
+ * Píldora de pestañas y selectores: se desliza hasta la opción elegida.
+ * Se usa decenas de veces al día: 200 ms, casi imperceptible pero continuo.
+ */
+.pill {
+  transition:
+    transform 200ms var(--ease-in-out),
+    width 200ms var(--ease-in-out),
+    height 200ms var(--ease-in-out);
+}
+
+/* Barras de las gráficas: crecen desde su base al aparecer. */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.animate-grow-y {
+  transform-origin: bottom;
+  animation: grow-y 500ms var(--ease-out) both;
+}
+.animate-grow-x {
+  transform-origin: left;
+  animation: grow-x 600ms var(--ease-out) both;
+}
+
+/*
+ * Aparecer al hacer scroll (Resumen): cada tarjeta sube y aparece al entrar en pantalla.
+ * Va ligado al scroll, no al reloj: si regresas, se invierte. Donde el navegador no lo
+ * soporta, todo se ve normal desde el inicio.
+ */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    view-timeline-name: --reveal;
+    animation: reveal var(--ease-out) both;
+    animation-timeline: --reveal;
+    animation-range: entry 0% entry 70%;
+  }
+  /* Las barras de una tarjeta crecen cuando la tarjeta ya se está viendo. */
+  .reveal .animate-grow-y,
+  .reveal .animate-grow-x {
+    animation-timeline: --reveal;
+    animation-range: entry 40% cover 40%;
+    animation-delay: 0s !important;
+  }
+}
+
+/*
+ * Ventanas (cobrar, confirmar). En computadora aparecen al centro con una escala ligera;
+ * en el celular suben desde abajo como una hoja de iPhone. Entran despacio y se van rápido:
+ * las reglas de dialog son la salida, las de dialog[open] la entrada.
+ */
+dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 250ms;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+dialog::backdrop {
+  background-color: transparent;
+  transition:
+    background-color 200ms var(--ease-out),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+dialog[open]::backdrop {
+  background-color: rgb(42 22 16 / 0.4);
+  transition-duration: 250ms;
+}
+@starting-style {
+  dialog[open]::backdrop {
+    background-color: transparent;
+  }
+}
+
+@media (max-width: 639px) {
+  dialog {
+    /* Pegada abajo, de lado a lado, con las esquinas de arriba redondeadas. */
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    opacity: 1;
+    transform: translateY(100%);
+    transition:
+      transform 200ms var(--ease-out),
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+  dialog[open] {
+    transform: none;
+    transition:
+      transform 450ms var(--ease-drawer),
+      overlay 450ms allow-discrete,
+      display 450ms allow-discrete;
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* Barra de abajo en el celular: translúcida, el contenido se ve borroso detrás. */
+.glass-bar {
+  background-color: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Quien pide menos movimiento: sin hundidos, pops ni escalas; solo cambios suaves de opacidad. */
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  a.press:active,
+  label.press:active {
+    transform: none;
+  }
+  .reveal,
+  .animate-pop,
+  .animate-grow-y,
+  .animate-grow-x,
+  .skeleton {
+    animation: none;
+  }
+  /* Sin desplazamiento: solo aparece. */
+  .animate-enter {
+    animation-name: fade;
+  }
+  /* Las ventanas solo aparecen y desaparecen, sin subir ni escalar. */
+  dialog,
+  dialog[open] {
+    transform: none !important;
+  }
+  dialog:not([open]) {
+    opacity: 0 !important;
+  }
+  dialog[open] {
+    opacity: 1;
+    transition-property: opacity, overlay, display !important;
+  }
+  .animate-tip {
+    animation-name: fade;
+  }
+  .pill {
+    transition: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Quien pide menos transparencia: la barra se vuelve sólida. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar {
+    background-color: white;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

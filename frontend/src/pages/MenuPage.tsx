@@ -6,9 +6,9 @@ import { ErrorNote, formatMoney, Icon, Loading } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 
 export const PRIMARY_LINK =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf'
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf'
 export const SECONDARY_LINK =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-leaf'
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-leaf'
 
 export const productsKey = (businessId: string) => [...businessKey(businessId), 'products']
 export const categoriesKey = (businessId: string) => [...businessKey(businessId), 'categories']
@@ -41,7 +41,7 @@ export function MenuPage() {
   const [search, setSearch] = useState('')
 
   if (error) return <ErrorNote error={error} />
-  if (!products.data || !categories.data) return <Loading />
+  if (!products.data || !categories.data) return <Loading shape="cards" />
 
   const all = products.data
   const categoryName = new Map(categories.data.map((c) => [c.id, c.name]))
@@ -287,7 +287,7 @@ function ProductCard({ product, category }: { product: Product; category: string
         >
           <span
             aria-hidden="true"
-            className={`size-2 rounded-full ${available ? 'bg-leaf' : 'bg-amber-950'}`}
+            className={`size-2 rounded-full transition-colors duration-200 ${available ? 'bg-leaf' : 'bg-amber-950'}`}
           />
           {available ? 'Disponible' : 'No disponible'}
         </button>

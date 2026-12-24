@@ -7,9 +7,9 @@ import { ADMIN_KEY } from './AdminPage.tsx'
 
 const DAY = 24 * 60 * 60 * 1000
 const PRIMARY =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf'
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf'
 const SECONDARY =
-  'inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-leaf'
+  'press inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-leaf'
 
 /** Resumen del administrador: cómo van todos los negocios de un vistazo. */
 export function AdminHome({ me }: { me: Me }) {
@@ -42,7 +42,7 @@ export function AdminHome({ me }: { me: Me }) {
         )}
       </header>
       <ErrorNote error={businesses.error} />
-      {businesses.isPending && <Loading />}
+      {businesses.isPending && <Loading shape="dashboard" />}
       {businesses.data && <Summary businesses={businesses.data} />}
     </>
   )

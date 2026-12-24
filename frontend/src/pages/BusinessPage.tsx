@@ -24,7 +24,7 @@ export function BusinessPage({ me }: { me: Me }) {
   if (!business) {
     return (
       <AppShell me={me} roleLabel="" sections={[]}>
-        {error ? <ErrorNote error={error} /> : <Loading />}
+        {error ? <ErrorNote error={error} /> : <Loading shape="dashboard" />}
       </AppShell>
     )
   }
@@ -33,8 +33,8 @@ export function BusinessPage({ me }: { me: Me }) {
   const shell = {
     me,
     roleLabel: ROLE_NAMES[business.role],
+    // En el celular el selector ya dice el nombre del negocio: no se repite arriba.
     top: <BusinessSwitcher me={me} current={base} />,
-    mobileTitle: business.name,
   }
 
   const isOpen = register.data && Boolean(register.data.session)

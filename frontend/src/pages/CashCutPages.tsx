@@ -9,7 +9,7 @@ import {
   type CashCuts,
   type OpenCashSummary,
 } from '../api.ts'
-import { ErrorNote, formatMoney, Icon, Loading } from '../ui.tsx'
+import { ErrorNote, Icon, Loading, SlidingPill, formatMoney } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
@@ -97,7 +97,7 @@ export function CloseRegisterPage() {
       </section>
     )
   }
-  if (!summary.data) return <Loading />
+  if (!summary.data) return <Loading shape="form" />
   const data = summary.data
   const countedCents = counted.trim() === '' ? null : parsePrice(counted)
   const difference = countedCents === null ? null : countedCents - data.expected_cash_cents
@@ -270,15 +270,16 @@ export function CashCutsPage() {
         back={<BackLink to="..">Caja</BackLink>}
         title="Historial de cortes"
         action={
-          <div className="flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
+          <div className="relative flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
+            <SlidingPill value={monthsAgo} className="rounded-lg bg-white shadow-sm" />
             {['Este mes', 'Mes pasado'].map((label, index) => (
               <button
                 key={label}
                 type="button"
                 aria-pressed={monthsAgo === index}
                 onClick={() => setMonthsAgo(index)}
-                className={`min-h-11 rounded-lg px-4 font-medium ${
-                  monthsAgo === index ? 'bg-white shadow-sm' : 'text-muted hover:text-ink'
+                className={`relative min-h-11 rounded-lg px-4 font-medium ${
+                  monthsAgo === index ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
                 {label}
@@ -291,7 +292,7 @@ export function CashCutsPage() {
       {cuts.error ? (
         <ErrorNote error={cuts.error} />
       ) : !cuts.data ? (
-        <Loading />
+        <Loading shape="list" />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -378,7 +379,7 @@ export function CashCutDetailPage() {
   })
 
   if (detail.error) return <ErrorNote error={detail.error} />
-  if (!detail.data) return <Loading />
+  if (!detail.data) return <Loading shape="cards" />
   const { cut, orders } = detail.data
   const cancelled = orders.filter((o) => o.status === 'cancelled')
   const shown =
@@ -425,7 +426,8 @@ export function CashCutDetailPage() {
       </section>
       {cut.notes && <p className="rounded-xl bg-sand px-4 py-3 text-sm">“{cut.notes}”</p>}
 
-      <div role="tablist" aria-label="Filtrar pedidos" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Filtrar pedidos" className="relative flex flex-wrap gap-2">
+        <SlidingPill value={filter} className="rounded-full bg-brand" />
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -433,8 +435,8 @@ export function CashCutDetailPage() {
             role="tab"
             aria-selected={filter === tab.id}
             onClick={() => setFilter(tab.id)}
-            className={`flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
-              filter === tab.id ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-sand'
+            className={`relative flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
+              filter === tab.id ? 'border-transparent text-white' : 'border-line bg-white hover:bg-sand'
             }`}
           >
             {tab.label}

@@ -108,7 +108,7 @@ function BusinessForm() {
         <ErrorNote error={save.error} />
         <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line pt-5">
           <p role="status" className="text-sm font-medium text-brand">
-            {save.isSuccess && 'Cambios guardados'}
+            {save.isSuccess && <span className="animate-enter inline-block">Cambios guardados</span>}
           </p>
           <button type="submit" className={PRIMARY_BUTTON} disabled={save.isPending}>
             <Icon name="save" className="size-5" />

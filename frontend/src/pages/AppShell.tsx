@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import type { Me } from '../api.ts'
 import { useLogout } from '../session.ts'
 import { ErrorNote, Icon, Logo, type IconName } from '../ui.tsx'
@@ -35,6 +35,7 @@ export function AppShell({
   children?: ReactNode
 }) {
   const logout = useLogout()
+  const { pathname } = useLocation()
 
   const logoutButton = (className: string) => (
     <button
@@ -111,14 +112,17 @@ export function AppShell({
       <main className="min-w-0 flex-1 px-4 pt-6 pb-28 lg:p-8">
         <div className="mx-auto max-w-6xl space-y-6 lg:space-y-8">
           <ErrorNote error={logout.error} />
-          {children ?? <Outlet />}
+          {/* key: al cambiar de pantalla, la nueva entra con un fundido corto. */}
+          <div key={pathname} className="animate-screen space-y-6 lg:space-y-8">
+            {children ?? <Outlet />}
+          </div>
         </div>
       </main>
 
       {sections.length > 1 && (
         <nav
           aria-label="Secciones"
-          className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-white lg:hidden"
+          className="glass-bar fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line/70 pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
           {sections.map((section) =>
             section.soon ? (
