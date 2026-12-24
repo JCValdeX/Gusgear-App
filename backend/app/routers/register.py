@@ -1,7 +1,8 @@
 """Caja: abrirla, tomar pedidos y cobrarlos. La usan dueños y cajeros."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
@@ -9,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import Db
-from app.deps import BusinessAccess, StaffAccess
+from app.deps import BusinessAccess, OwnerAccess, StaffAccess
 from app.models import (
     Business,
     CashSession,
@@ -20,7 +21,13 @@ from app.models import (
     Product,
 )
 from app.schemas import (
+    CashCutDetail,
+    CashCutOut,
+    CashCutsOut,
     CashSessionOut,
+    CashSummary,
+    CloseRegisterIn,
+    OpenCashSummary,
     OpenRegisterIn,
     OrderIn,
     OrderOut,
@@ -98,18 +105,72 @@ def fill_order(db: Session, access: BusinessAccess, order: Order, data: OrderIn)
     order.total_cents = sum(i.unit_price_cents * i.quantity for i in order.items)
 
 
+def summarize(db: Session, sessions: list[CashSession]) -> dict[uuid.UUID, CashSummary]:
+    """Ventas cobradas de cada caja, separadas por forma de pago."""
+    rows = db.execute(
+        select(
+            Order.session_id,
+            Order.payment_method,
+            func.sum(Order.total_cents),
+            func.count(),
+        )
+        .where(
+            Order.session_id.in_([s.id for s in sessions]),
+            Order.paid_at.is_not(None),
+            Order.status != OrderStatus.cancelled,
+        )
+        .group_by(Order.session_id, Order.payment_method)
+    )
+    sales: dict[uuid.UUID, dict[PaymentMethod, int]] = {s.id: {} for s in sessions}
+    counts: dict[uuid.UUID, int] = {s.id: 0 for s in sessions}
+    for session_id, method, total, count in rows:
+        sales[session_id][method] = total
+        counts[session_id] += count
+    result = {}
+    for s in sessions:
+        by_method = sales[s.id]
+        cash = by_method.get(PaymentMethod.cash, 0)
+        result[s.id] = CashSummary(
+            opening_cash_cents=s.opening_cash_cents,
+            cash_sales_cents=cash,
+            card_sales_cents=by_method.get(PaymentMethod.card, 0),
+            transfer_sales_cents=by_method.get(PaymentMethod.transfer, 0),
+            total_sales_cents=sum(by_method.values()),
+            expected_cash_cents=s.opening_cash_cents + cash,
+            orders_count=counts[s.id],
+        )
+    return result
+
+
+def unpaid_orders(db: Session, session: CashSession) -> int:
+    return db.scalar(
+        select(func.count()).where(
+            Order.session_id == session.id,
+            Order.status == OrderStatus.open,
+            Order.paid_at.is_(None),
+        )
+    )
+
+
+def cut_out(session: CashSession, summary: CashSummary) -> CashCutOut:
+    assert session.closed_at is not None and session.counted_cash_cents is not None
+    return CashCutOut(
+        **summary.model_dump(),
+        id=session.id,
+        opened_at=session.opened_at,
+        closed_at=session.closed_at,
+        opened_by=session.opened_by.name if session.opened_by else "",
+        closed_by=session.closed_by.name if session.closed_by else "",
+        counted_cash_cents=session.counted_cash_cents,
+        difference_cents=session.counted_cash_cents - summary.expected_cash_cents,
+        notes=session.notes,
+    )
+
+
 @router.get("/register")
 def get_register(access: StaffAccess, db: Db) -> RegisterOut:
     session = open_session(db, access)
-    sales = 0
-    if session:
-        sales = db.scalar(
-            select(func.coalesce(func.sum(Order.total_cents), 0)).where(
-                Order.session_id == session.id,
-                Order.paid_at.is_not(None),
-                Order.status != OrderStatus.cancelled,
-            )
-        )
+    sales = summarize(db, [session])[session.id].total_sales_cents if session else 0
     last_opening = db.scalar(
         select(CashSession.opening_cash_cents)
         .where(CashSession.business_id == access.business.id)
@@ -147,12 +208,8 @@ def open_register(data: OpenRegisterIn, access: StaffAccess, db: Db) -> Register
     return get_register(access, db)
 
 
-@router.get("/orders")
-def list_orders(access: StaffAccess, db: Db) -> list[OrderOut]:
-    """Pedidos de la caja abierta, el más nuevo primero."""
-    session = open_session(db, access)
-    if session is None:
-        return []
+def session_orders(db: Session, session: CashSession) -> list[OrderOut]:
+    """Pedidos de una caja, el más nuevo primero."""
     orders = db.scalars(
         select(Order)
         .options(selectinload(Order.items))
@@ -160,6 +217,13 @@ def list_orders(access: StaffAccess, db: Db) -> list[OrderOut]:
         .order_by(Order.number.desc())
     )
     return [OrderOut.model_validate(o) for o in orders]
+
+
+@router.get("/orders")
+def list_orders(access: StaffAccess, db: Db) -> list[OrderOut]:
+    """Pedidos de la caja abierta."""
+    session = open_session(db, access)
+    return session_orders(db, session) if session else []
 
 
 @router.post("/orders", status_code=status.HTTP_201_CREATED)
@@ -231,3 +295,95 @@ def cancel_order(order_id: uuid.UUID, access: StaffAccess, db: Db) -> OrderOut:
     order.closed_at = datetime.now(UTC)
     db.commit()
     return OrderOut.model_validate(order)
+
+
+# Corte de caja
+
+
+@router.get("/register/summary")
+def register_summary(access: StaffAccess, db: Db) -> OpenCashSummary:
+    """Lo que debe haber en la caja abierta, para el corte."""
+    session = require_open_session(db, access)
+    return OpenCashSummary(
+        **summarize(db, [session])[session.id].model_dump(),
+        opened_at=session.opened_at,
+        opened_by=session.opened_by.name if session.opened_by else "",
+        unpaid_orders=unpaid_orders(db, session),
+    )
+
+
+@router.post("/register/close")
+def close_register(data: CloseRegisterIn, access: StaffAccess, db: Db) -> CashCutOut:
+    session = require_open_session(db, access)
+    pending = unpaid_orders(db, session)
+    if pending:
+        word = "pedido" if pending == 1 else "pedidos"
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Tienes {pending} {word} sin cobrar. Cóbralos o cancélalos antes de cerrar la caja",
+        )
+    now = datetime.now(UTC)
+    # Los que ya se pagaron pero no se marcaron listos se dan por entregados.
+    for order in db.scalars(
+        select(Order).where(Order.session_id == session.id, Order.status == OrderStatus.open)
+    ):
+        order.ready_at = order.ready_at or now
+        order.status = OrderStatus.closed
+        order.closed_at = now
+    session.closed_at = now
+    session.closed_by_id = access.user.id
+    session.counted_cash_cents = data.counted_cash_cents
+    session.notes = data.notes
+    db.commit()
+    db.refresh(session)
+    return cut_out(session, summarize(db, [session])[session.id])
+
+
+@router.get("/cash-cuts")
+def list_cash_cuts(access: OwnerAccess, db: Db, month: date | None = None) -> CashCutsOut:
+    """Cortes de un mes (el actual si no se dice), del más nuevo al más viejo.
+
+    month: cualquier día del mes, por ejemplo 2026-12-01.
+    """
+    zone = ZoneInfo(access.business.timezone)
+    day = month or datetime.now(zone).date()
+    start = datetime.combine(day.replace(day=1), time(), zone)
+    end = datetime.combine(date(day.year + day.month // 12, day.month % 12 + 1, 1), time(), zone)
+    sessions = list(
+        db.scalars(
+            select(CashSession)
+            .options(selectinload(CashSession.opened_by), selectinload(CashSession.closed_by))
+            .where(
+                CashSession.business_id == access.business.id,
+                CashSession.closed_at.is_not(None),
+                CashSession.opened_at >= start,
+                CashSession.opened_at < end,
+            )
+            .order_by(CashSession.opened_at.desc())
+        )
+    )
+    summaries = summarize(db, sessions)
+    cuts = [cut_out(s, summaries[s.id]) for s in sessions]
+    return CashCutsOut(
+        cuts=cuts,
+        total_sales_cents=sum(c.total_sales_cents for c in cuts),
+        difference_cents=sum(c.difference_cents for c in cuts),
+    )
+
+
+@router.get("/cash-cuts/{cut_id}")
+def get_cash_cut(cut_id: uuid.UUID, access: OwnerAccess, db: Db) -> CashCutDetail:
+    """Un corte con todos los pedidos de ese turno."""
+    session = db.scalar(
+        select(CashSession).where(
+            CashSession.id == cut_id,
+            CashSession.business_id == access.business.id,
+            CashSession.closed_at.is_not(None),
+        )
+    )
+    if session is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Corte no encontrado")
+    return CashCutDetail(
+        cut=cut_out(session, summarize(db, [session])[session.id]),
+        orders=session_orders(db, session),
+    )

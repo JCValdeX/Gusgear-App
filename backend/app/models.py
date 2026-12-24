@@ -206,8 +206,15 @@ class CashSession(Base):
     # Efectivo con el que empieza, para dar cambio.
     opening_cash_cents: Mapped[int]
     closed_at: Mapped[datetime | None]
+    closed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    # Efectivo que se contó al cerrar.
+    counted_cash_cents: Mapped[int | None]
+    notes: Mapped[str] = mapped_column(String(300), default="", server_default="")
 
-    opened_by: Mapped[User | None] = relationship()
+    opened_by: Mapped[User | None] = relationship(foreign_keys=[opened_by_id])
+    closed_by: Mapped[User | None] = relationship(foreign_keys=[closed_by_id])
 
 
 class PaymentMethod(enum.StrEnum):

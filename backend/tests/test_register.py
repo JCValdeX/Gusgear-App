@@ -226,3 +226,127 @@ def test_order_from_other_business_is_hidden(caja, url, menu, add_user, add_busi
     open_register(beto, own)
     assert beto.post(f"{own}/orders/{order['id']}/pay", json={"method": "card"}).status_code == 404
     assert beto.get(f"{own}/orders").json() == []
+
+
+# Corte de caja
+
+
+def pay(client, url, order, method, cash=None):
+    body = {"method": method, "close": True}
+    if cash is not None:
+        body["cash_received_cents"] = cash
+    assert client.post(f"{url}/orders/{order['id']}/pay", json=body).status_code == 200
+
+
+def test_summary_and_close_register(caja, ana, url, menu):
+    open_register(caja, url, 50000)
+    pastor = [{"product_id": menu["pastor"], "quantity": 2}]  # $50
+    pay(caja, url, new_order(caja, url, pastor), "cash", 10000)
+    pay(caja, url, new_order(caja, url, pastor), "card")
+    pay(caja, url, new_order(caja, url, pastor), "transfer")
+    cancelled = new_order(caja, url, pastor)
+    caja.post(f"{url}/orders/{cancelled['id']}/cancel")
+
+    summary = caja.get(f"{url}/register/summary").json()
+    assert summary["opened_by"] == "Caja"
+    assert {k: v for k, v in summary.items() if k.endswith(("_cents", "_count", "orders"))} == {
+        "opening_cash_cents": 50000,
+        "cash_sales_cents": 5000,
+        "card_sales_cents": 5000,
+        "transfer_sales_cents": 5000,
+        "total_sales_cents": 15000,
+        "expected_cash_cents": 55000,
+        "orders_count": 3,
+        "unpaid_orders": 0,
+    }
+
+    cut = caja.post(
+        f"{url}/register/close", json={"counted_cash_cents": 54000, "notes": " Faltó cambio "}
+    ).json()
+    assert cut["difference_cents"] == -1000
+    assert cut["closed_by"] == "Caja"
+    assert cut["notes"] == "Faltó cambio"
+
+    register = caja.get(f"{url}/register").json()
+    assert register["session"] is None
+    assert register["suggested_opening_cents"] == 50000
+    assert caja.get(f"{url}/orders").json() == []
+    assert caja.get(f"{url}/register/summary").status_code == 409
+    assert caja.post(f"{url}/register/close", json={"counted_cash_cents": 0}).status_code == 409
+
+    history = ana.get(f"{url}/cash-cuts").json()
+    assert history["total_sales_cents"] == 15000
+    assert history["difference_cents"] == -1000
+    assert [c["id"] for c in history["cuts"]] == [cut["id"]]
+
+
+def test_cannot_close_with_unpaid_orders(caja, url, menu):
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+    response = caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000})
+    assert response.status_code == 409
+    assert response.json()["detail"].startswith("Tienes 1 pedido sin cobrar")
+    assert caja.get(f"{url}/register/summary").json()["unpaid_orders"] == 1
+
+    caja.post(f"{url}/orders/{order['id']}/cancel")
+    assert caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000}).status_code == 200
+
+
+def test_closing_finishes_paid_orders(caja, url, menu):
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+    caja.post(f"{url}/orders/{order['id']}/pay", json={"method": "card"})
+    caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000})
+    open_register(caja, url)
+    # La caja nueva empieza sin pedidos, y el número sigue.
+    assert caja.get(f"{url}/orders").json() == []
+    assert new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])["number"] == 2
+
+
+def test_history_by_month(caja, ana, url, db):
+    from datetime import UTC, datetime
+
+    from app.models import CashSession
+
+    open_register(caja, url)
+    caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000})
+    old = db.query(CashSession).one()
+    old.opened_at = old.closed_at = datetime(2026, 11, 15, 18, tzinfo=UTC)
+    db.commit()
+    open_register(caja, url)
+    caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000})
+
+    november = ana.get(f"{url}/cash-cuts", params={"month": "2026-11-01"}).json()
+    assert [c["id"] for c in november["cuts"]] == [str(old.id)]
+    assert len(ana.get(f"{url}/cash-cuts").json()["cuts"]) == 1
+
+
+def test_cashier_cannot_see_history(caja, url):
+    assert caja.get(f"{url}/cash-cuts").status_code == 403
+
+
+def test_cut_shows_its_orders(caja, ana, url, menu, add_user, add_business, login):
+    open_register(caja, url)
+    first = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 2}])
+    pay(caja, url, first, "card")
+    second = new_order(caja, url, [{"product_id": menu["horchata"], "quantity": 1}])
+    caja.post(f"{url}/orders/{second['id']}/cancel")
+    cut = caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000}).json()
+    # Lo de la caja siguiente no aparece en el corte anterior.
+    open_register(caja, url)
+    new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+
+    detail = ana.get(f"{url}/cash-cuts/{cut['id']}").json()
+    assert detail["cut"]["id"] == cut["id"]
+    assert detail["cut"]["total_sales_cents"] == 5000
+    assert [(o["number"], o["status"]) for o in detail["orders"]] == [
+        (2, "cancelled"),
+        (1, "closed"),
+    ]
+
+    assert caja.get(f"{url}/cash-cuts/{cut['id']}").status_code == 403
+    open_now = caja.get(f"{url}/register").json()["session"]["id"]
+    assert ana.get(f"{url}/cash-cuts/{open_now}").status_code == 404
+    other = add_business("Cafe", {add_user("beto@test.com"): Role.owner})
+    beto = login("beto@test.com")
+    assert beto.get(f"/api/businesses/{other.id}/cash-cuts/{cut['id']}").status_code == 404

@@ -76,6 +76,33 @@ export type OrderInput = {
   items: { product_id: string; quantity: number; note: string }[]
 }
 
+export type CashSummary = {
+  opening_cash_cents: number
+  cash_sales_cents: number
+  card_sales_cents: number
+  transfer_sales_cents: number
+  total_sales_cents: number
+  expected_cash_cents: number
+  orders_count: number
+}
+export type OpenCashSummary = CashSummary & {
+  opened_at: string
+  opened_by: string
+  unpaid_orders: number
+}
+export type CashCut = CashSummary & {
+  id: string
+  opened_at: string
+  closed_at: string
+  opened_by: string
+  closed_by: string
+  counted_cash_cents: number
+  difference_cents: number
+  notes: string
+}
+export type CashCutDetail = { cut: CashCut; orders: Order[] }
+export type CashCuts = { cuts: CashCut[]; total_sales_cents: number; difference_cents: number }
+
 export const PAYMENT_NAMES: Record<PaymentMethod, string> = {
   cash: 'efectivo',
   card: 'tarjeta',

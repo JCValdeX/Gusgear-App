@@ -287,3 +287,51 @@ class PayIn(Input):
     cash_received_cents: Cents | None = None
     # Cobrar y además marcar como listo, para cerrar el pedido de una vez.
     close: bool = False
+
+
+# Corte de caja
+class CashSummary(BaseModel):
+    opening_cash_cents: int
+    cash_sales_cents: int
+    card_sales_cents: int
+    transfer_sales_cents: int
+    total_sales_cents: int
+    # Fondo inicial + ventas en efectivo.
+    expected_cash_cents: int
+    # Pedidos cobrados.
+    orders_count: int
+
+
+class OpenCashSummary(CashSummary):
+    opened_at: datetime
+    opened_by: str
+    # Pedidos sin cobrar: no se puede cerrar la caja mientras haya.
+    unpaid_orders: int
+
+
+class CloseRegisterIn(Input):
+    counted_cash_cents: Cents
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class CashCutOut(CashSummary):
+    id: uuid.UUID
+    opened_at: datetime
+    closed_at: datetime
+    opened_by: str
+    closed_by: str
+    counted_cash_cents: int
+    # Contado menos esperado: negativo si faltó, positivo si sobró.
+    difference_cents: int
+    notes: str
+
+
+class CashCutsOut(BaseModel):
+    cuts: list[CashCutOut]
+    total_sales_cents: int
+    difference_cents: int
+
+
+class CashCutDetail(BaseModel):
+    cut: CashCutOut
+    orders: list[OrderOut]
