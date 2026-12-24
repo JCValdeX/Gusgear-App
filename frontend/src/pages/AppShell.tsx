@@ -118,7 +118,7 @@ export function AppShell({
       {sections.length > 1 && (
         <nav
           aria-label="Secciones"
-          className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-white lg:hidden"
+          className="glass-bar fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line/70 pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
           {sections.map((section) =>
             section.soon ? (

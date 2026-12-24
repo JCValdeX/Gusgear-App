@@ -6,9 +6,9 @@ import { ErrorNote, formatMoney, Icon, Loading } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 
 export const PRIMARY_LINK =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf'
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf'
 export const SECONDARY_LINK =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-leaf'
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-leaf'
 
 export const productsKey = (businessId: string) => [...businessKey(businessId), 'products']
 export const categoriesKey = (businessId: string) => [...businessKey(businessId), 'categories']

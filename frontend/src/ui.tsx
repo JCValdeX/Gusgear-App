@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import type { CreatedInvitation } from './api.ts'
 
 const FIELD =
@@ -290,4 +290,66 @@ export function Icon({ name, className = 'size-6' }: { name: IconName; className
 
 export function formatMoney(cents: number, currency: string) {
   return (cents / 100).toLocaleString('es-MX', { style: 'currency', currency })
+}
+
+/**
+ * Confirmación para lo que no se puede deshacer, con el mismo diseño en toda la app
+ * (en lugar de la ventana gris del navegador). Escape o "No" la cierran sin hacer nada.
+ */
+export function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  cancelLabel = 'No, regresar',
+  busy = false,
+  onConfirm,
+  onCancel,
+}: {
+  title: string
+  message?: ReactNode
+  confirmLabel: string
+  cancelLabel?: string
+  busy?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      onClose={onCancel}
+      aria-labelledby="confirm-title"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-card bg-white p-0 shadow-xl"
+    >
+      <div className="space-y-5 p-6">
+        <div className="space-y-2">
+          <h2 id="confirm-title" className="font-display text-xl font-semibold text-balance">
+            {title}
+          </h2>
+          {message && <p className="text-sm text-pretty text-muted">{message}</p>}
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => dialog.current?.close()}
+            className="min-h-11 rounded-xl border border-line bg-white px-4 font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className="min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60"
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
 }

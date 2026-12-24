@@ -219,13 +219,14 @@ function OrdersList({ register }: { register: Register }) {
             {formatMoney(register.sales_cents, business.currency)}
           </p>
         </div>
-        <div className="flex w-full flex-wrap gap-3 sm:w-auto">
-          <Link to="cerrar" className={`${SECONDARY_LINK} flex-1 sm:flex-none`}>
-            <Icon name="lock" className="size-5" />
+        <div className="flex w-full gap-3 sm:w-auto">
+          <Link to="cerrar" className={`${SECONDARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-4`}>
+            {/* En pantallas angostas sin ícono, para que ambos quepan en un renglón. */}
+            <Icon name="lock" className="size-5 max-[400px]:hidden" />
             Cerrar caja
           </Link>
-          <Link to="nuevo" className={`${PRIMARY_LINK} flex-1 sm:flex-none`}>
-            <Icon name="add" className="size-5" />
+          <Link to="nuevo" className={`${PRIMARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-6`}>
+            <Icon name="add" className="size-5 max-[400px]:hidden" />
             Nuevo pedido
           </Link>
         </div>
@@ -284,20 +285,24 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   const refresh = useRefreshRegister(business.id)
   const now = useNow()
   const isOpen = order.status === 'open'
-  // El cronómetro mide cuánto tardó en estar listo, aunque todavía no se cobre.
-  const running = isOpen && !order.ready_at
-  const stoppedAt = order.ready_at ?? order.closed_at
-  const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
-
+  // "Listo" se ve al instante, sin esperar al servidor; si falla, se regresa.
+  const [readyNow, setReadyNow] = useState<string | null>(null)
   const ready = useMutation({
     mutationFn: () => api('POST', `/businesses/${business.id}/orders/${order.id}/ready`),
+    onMutate: () => setReadyNow(new Date(now).toISOString()),
+    onError: () => setReadyNow(null),
     onSuccess: refresh,
   })
+  const readyAt = order.ready_at ?? readyNow
+  // El cronómetro mide cuánto tardó en estar listo, aunque todavía no se cobre.
+  const running = isOpen && !readyAt
+  const stoppedAt = readyAt ?? order.closed_at
+  const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
 
   const statusPill = !isOpen ? (
     <Pill className="bg-sand text-muted">{order.status === 'closed' ? 'Cerrado' : 'Cancelado'}</Pill>
-  ) : order.ready_at ? (
-    <Pill className="bg-brand-soft text-brand">
+  ) : readyAt ? (
+    <Pill className="animate-pop bg-brand-soft text-brand">
       <Icon name="done" className="size-3.5" /> Listo
     </Pill>
   ) : (
@@ -309,12 +314,11 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   const readyButton = (className: string, text: string) => (
     <button
       type="button"
-      className={`${SECONDARY_LINK} ${className}`}
+      className={`${SECONDARY_LINK} whitespace-nowrap ${className}`}
       onClick={() => ready.mutate()}
-      disabled={ready.isPending}
     >
       <Icon name="done" className="size-5" />
-      {ready.isPending ? 'Guardando…' : text}
+      {text}
     </button>
   )
 
@@ -380,13 +384,18 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
           <Link to={order.id} className={`${SECONDARY_LINK} px-3`} aria-label="Editar pedido">
             <Icon name="edit" className="size-5" />
           </Link>
-          {!order.ready_at && readyButton('px-3', 'Listo')}
-          <button type="button" className={`${PRIMARY_LINK} flex-1 px-3`} onClick={onCharge}>
-            Cobrar y cerrar
+          {!readyAt && readyButton('px-3', 'Listo')}
+          {/* Junto a "Listo" no cabe el texto largo en un renglón. */}
+          <button
+            type="button"
+            className={`${PRIMARY_LINK} flex-1 px-3 whitespace-nowrap`}
+            onClick={onCharge}
+          >
+            {readyAt ? 'Cobrar y cerrar' : 'Cobrar'}
           </button>
         </div>
       )}
-      {onCharge && isOpen && order.paid_at && readyButton('w-full', 'Marcar listo')}
+      {onCharge && isOpen && order.paid_at && !readyAt && readyButton('w-full', 'Marcar listo')}
       <ErrorNote error={ready.error} />
     </li>
   )
@@ -462,7 +471,7 @@ export function ChargeDialog({
     <dialog
       ref={dialog}
       onClose={() => onDone(false)}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 shadow-xl backdrop:bg-ink/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 shadow-xl"
     >
       <form
         method="dialog"

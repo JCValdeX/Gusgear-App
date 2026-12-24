@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type Category, type Order, type OrderInput, type OrderKind, type Product } from '../api.ts'
-import { ErrorNote, formatMoney, Icon, Loading } from '../ui.tsx'
+import { ErrorNote, formatMoney, Icon, Loading, ConfirmDialog } from '../ui.tsx'
 import { useBusiness } from './BusinessPage.tsx'
 import {
   normalize,
@@ -150,6 +150,7 @@ function OrderForm({
     },
   })
 
+  const [confirming, setConfirming] = useState(false)
   const cancel = useMutation({
     mutationFn: () => api('POST', `${base}/orders/${order?.id}/cancel`),
     onSuccess: () => {
@@ -222,14 +223,18 @@ function OrderForm({
                       type="button"
                       disabled={!product.is_available}
                       onClick={() => add(product)}
-                      className="relative flex h-full w-full flex-col items-start gap-2 rounded-card border border-line bg-white p-4 text-left shadow-sm hover:border-leaf focus-visible:outline-2 focus-visible:outline-leaf disabled:border-transparent disabled:bg-sand disabled:shadow-none"
+                      className={`relative flex h-full w-full flex-col items-start gap-2 rounded-card border bg-white p-4 text-left shadow-sm hover:border-leaf ${inOrder ? 'border-leaf' : 'border-line'} focus-visible:outline-2 focus-visible:outline-leaf disabled:border-transparent disabled:bg-sand disabled:shadow-none`}
                     >
                       <ProductPhoto
                         src={product.photo_id && photoUrl(business.id, product.photo_id)}
                         className={`size-12 ${product.is_available ? '' : 'opacity-50'}`}
                       />
                       {inOrder && (
-                        <span className="absolute top-3 right-3 grid size-7 place-items-center rounded-full bg-brand text-sm font-semibold text-white tabular-nums">
+                        // key: al cambiar la cantidad, el número hace "pop" para confirmar el toque.
+                        <span
+                          key={inOrder}
+                          className="animate-pop absolute top-3 right-3 grid size-7 place-items-center rounded-full bg-brand text-sm font-semibold text-white tabular-nums"
+                        >
                           {inOrder}
                         </span>
                       )}
@@ -377,15 +382,22 @@ function OrderForm({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => {
-                  if (confirm(`¿Cancelar el pedido #${order.number}? No se va a cobrar.`)) {
-                    cancel.mutate()
-                  }
-                }}
+                onClick={() => setConfirming(true)}
                 className="min-h-12 w-full rounded-xl font-medium text-red-800 hover:bg-red-50 disabled:opacity-60"
               >
                 Cancelar pedido
               </button>
+            )}
+            {order && confirming && (
+              <ConfirmDialog
+                title={`¿Cancelar el pedido #${order.number}?`}
+                message="No se va a cobrar y queda marcado como cancelado en el corte."
+                confirmLabel="Sí, cancelar pedido"
+                cancelLabel="No, conservarlo"
+                busy={cancel.isPending}
+                onConfirm={() => cancel.mutate(undefined, { onSettled: () => setConfirming(false) })}
+                onCancel={() => setConfirming(false)}
+              />
             )}
           </div>
         </section>
@@ -395,10 +407,14 @@ function OrderForm({
       {lines.length > 0 && (
         <a
           href="#pedido"
-          className="sticky bottom-20 z-10 flex min-h-14 items-center justify-between rounded-card bg-brand px-5 font-semibold text-white shadow-lg lg:hidden"
+          className="press sticky bottom-20 z-10 flex min-h-14 items-center justify-between rounded-card bg-brand px-5 font-semibold text-white shadow-lg lg:hidden"
         >
           <span>
-            Ver pedido · {count} {count === 1 ? 'producto' : 'productos'}
+            Ver pedido ·{' '}
+            <span key={count} className="animate-pop inline-block tabular-nums">
+              {count}
+            </span>{' '}
+            {count === 1 ? 'producto' : 'productos'}
           </span>
           <span className="tabular-nums">{money(total)}</span>
         </a>

@@ -16,7 +16,7 @@ import { PRIMARY_BUTTON, SettingsCard } from './TeamPage.tsx'
 const TEXTAREA =
   'mt-1.5 block w-full rounded-xl border border-line bg-white px-4 py-3 text-base focus:outline-2 focus:outline-offset-1 focus:outline-leaf'
 const SMALL_BUTTON =
-  'inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
+  'press inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
 
 function formatWhen(iso: string) {
   return new Date(iso).toLocaleString('es-MX', {

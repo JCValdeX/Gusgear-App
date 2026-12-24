@@ -15,9 +15,9 @@ import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { SECONDARY_LINK } from './MenuPage.tsx'
 
 export const PRIMARY_BUTTON =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
 const SMALL_BUTTON =
-  'inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
+  'press inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf disabled:opacity-60'
 const SECONDARY_SMALL = `${SMALL_BUTTON} border-line bg-white hover:bg-sand`
 const DANGER_SMALL = `${SMALL_BUTTON} border-red-200 bg-white text-red-700 hover:bg-red-50`
 
