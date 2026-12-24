@@ -74,3 +74,39 @@ def test_mail_server_error_does_not_break_the_invitation(tacos, login, monkeypat
     assert invitation.status_code == 201
     assert invitation.json()["email_sent"] is False
     assert invitation.json()["invite_url"]
+
+
+def test_email_carries_the_logo_inside(monkeypatch):
+    captured = {}
+
+    class FakeSMTP:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def starttls(self):
+            pass
+
+        def login(self, *args):
+            pass
+
+        def send_message(self, message):
+            captured["message"] = message
+
+    monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(mailer.settings, "smtp_user", "x@gmail.com")
+    monkeypatch.setattr(mailer.settings, "smtp_password", "clave")
+    assert mailer.send_email("a@test.com", "Hola", "texto", f'<img src="cid:{mailer.LOGO_ID}">')
+    parts = [part.get_content_type() for part in captured["message"].walk()]
+    assert parts == [
+        "multipart/alternative",
+        "text/plain",
+        "multipart/related",
+        "text/html",
+        "image/png",
+    ]

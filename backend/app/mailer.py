@@ -5,12 +5,17 @@ import smtplib
 from email.message import EmailMessage
 from email.utils import formataddr
 from html import escape
+from pathlib import Path
 
 from app.config import settings
 from app.models import Role
 from app.schemas import InvitationCreated
 
 log = logging.getLogger(__name__)
+
+# El logo va pegado dentro del correo (no como enlace), así se ve aunque la app no esté publicada.
+LOGO = (Path(__file__).parent / "assets" / "logo.png").read_bytes()
+LOGO_ID = "logo-gusgear@gusgear"
 
 ROLE_NAMES = {Role.owner: "dueño", Role.manager: "encargado", Role.cashier: "cajero"}
 
@@ -25,6 +30,8 @@ def send_email(to: str, subject: str, text: str, html: str) -> bool:
     message["Subject"] = subject
     message.set_content(text)
     message.add_alternative(html, subtype="html")
+    html_part = message.get_payload()[1]
+    html_part.add_related(LOGO, "image", "png", cid=f"<{LOGO_ID}>", filename="gusgear.png")
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as smtp:
             smtp.starttls()
@@ -63,7 +70,15 @@ def send_invitation(
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
              style="max-width:480px;background:#ffffff;border-radius:16px;padding:32px">
         <tr><td>
-          <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#1e4a28">Gusgear</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px">
+            <tr>
+              <td style="padding-right:12px">
+                <img src="cid:{LOGO_ID}" width="44" height="44" alt=""
+                     style="display:block;border-radius:10px">
+              </td>
+              <td style="font-size:22px;font-weight:bold;color:#1e4a28">Gusgear</td>
+            </tr>
+          </table>
           <p style="margin:0 0 12px;font-size:16px">{escape(greeting)}</p>
           <p style="margin:0 0 24px;font-size:16px;line-height:1.5">
             {escape(who)} a entrar a <strong>{escape(business_name)}</strong> como
