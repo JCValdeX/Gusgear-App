@@ -8,6 +8,8 @@ import { CategoriesPage } from './pages/CategoriesPage.tsx'
 import { InvitationPage } from './pages/InvitationPage.tsx'
 import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { OrderPage } from './pages/OrderPage.tsx'
+import { RegisterPage } from './pages/RegisterPage.tsx'
 import { MenuImportPage } from './pages/MenuImportPage.tsx'
 import { MenuPage } from './pages/MenuPage.tsx'
 import { ProductPage } from './pages/ProductPage.tsx'
@@ -46,6 +48,9 @@ function SignedIn() {
       )}
       <Route path="negocios/:businessId" element={<BusinessPage me={me} />}>
         <Route index element={<BusinessHome />} />
+        <Route path="caja" element={<RegisterPage />} />
+        <Route path="caja/nuevo" element={<OrderPage />} />
+        <Route path="caja/:orderId" element={<OrderPage />} />
         <Route path="menu" element={<MenuPage />} />
         <Route path="menu/nuevo" element={<ProductPage />} />
         <Route path="menu/categorias" element={<CategoriesPage />} />

@@ -4,7 +4,15 @@ import type { Me } from '../api.ts'
 import { useLogout } from '../session.ts'
 import { ErrorNote, Icon, Logo, type IconName } from '../ui.tsx'
 
-export type Section = { to: string; label: string; icon: IconName; end?: boolean; soon?: boolean }
+export type Section = {
+  to: string
+  label: string
+  icon: IconName
+  end?: boolean
+  soon?: boolean
+  /** Etiqueta chica a la derecha, como "Abierta" en Caja. */
+  badge?: ReactNode
+}
 
 /** Marco de la app: barra lateral en escritorio, barras arriba y abajo en celular. */
 export function AppShell({
@@ -74,7 +82,8 @@ export function AppShell({
                   }
                 >
                   <Icon name={section.icon} />
-                  {section.label}
+                  <span className="flex-1">{section.label}</span>
+                  {section.badge}
                 </NavLink>
               ),
             )}

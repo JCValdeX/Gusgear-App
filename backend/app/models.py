@@ -7,11 +7,13 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     LargeBinary,
     MetaData,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -174,3 +176,119 @@ class Product(Base):
         ForeignKey("product_photos.id", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+# Caja
+
+
+class CashSession(Base):
+    """Un turno de caja: de que se abre a que se cierra."""
+
+    __tablename__ = "cash_sessions"
+    __table_args__ = (
+        # Solo una caja abierta por negocio.
+        Index(
+            "uq_cash_sessions_one_open",
+            "business_id",
+            unique=True,
+            postgresql_where=text("closed_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    opened_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    opened_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Efectivo con el que empieza, para dar cambio.
+    opening_cash_cents: Mapped[int]
+    closed_at: Mapped[datetime | None]
+
+    opened_by: Mapped[User | None] = relationship()
+
+
+class PaymentMethod(enum.StrEnum):
+    cash = "cash"
+    card = "card"
+    transfer = "transfer"
+
+
+class OrderKind(enum.StrEnum):
+    here = "here"
+    to_go = "to_go"
+
+
+class OrderStatus(enum.StrEnum):
+    open = "open"
+    # Listo y pagado.
+    closed = "closed"
+    cancelled = "cancelled"
+
+
+def _str_enum(cls: type[enum.StrEnum], name: str) -> Enum:
+    return Enum(
+        cls,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=lambda items: [item.value for item in items],
+    )
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (UniqueConstraint("business_id", "number"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("cash_sessions.id", ondelete="CASCADE"), index=True
+    )
+    # #1, #2, #3… seguido en cada negocio.
+    number: Mapped[int]
+    # "Mesa 4" o el nombre de quien pide.
+    label: Mapped[str] = mapped_column(String(60), default="")
+    kind: Mapped[OrderKind] = mapped_column(_str_enum(OrderKind, "order_kind"))
+    status: Mapped[OrderStatus] = mapped_column(
+        _str_enum(OrderStatus, "order_status"), default=OrderStatus.open
+    )
+    total_cents: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Ya se preparó o entregó: aquí se detiene el cronómetro, aunque falte cobrar.
+    ready_at: Mapped[datetime | None]
+    closed_at: Mapped[datetime | None]
+    payment_method: Mapped[PaymentMethod | None] = mapped_column(
+        _str_enum(PaymentMethod, "payment_method")
+    )
+    paid_at: Mapped[datetime | None]
+    # Con cuánto pagó en efectivo, para saber el cambio.
+    cash_received_cents: Mapped[int | None]
+
+    items: Mapped[list["OrderItem"]] = relationship(
+        cascade="all, delete-orphan", order_by="OrderItem.position"
+    )
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    __table_args__ = (CheckConstraint("quantity > 0", name="quantity_positive"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE"), index=True
+    )
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("products.id", ondelete="SET NULL")
+    )
+    # Copia del nombre y precio: si luego cambia el menú, el pedido no cambia.
+    name: Mapped[str] = mapped_column(String(100))
+    unit_price_cents: Mapped[int]
+    quantity: Mapped[int]
+    note: Mapped[str] = mapped_column(String(100), default="")
+    position: Mapped[int] = mapped_column(default=0)

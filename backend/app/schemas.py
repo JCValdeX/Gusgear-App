@@ -12,7 +12,7 @@ from pydantic import (
     StringConstraints,
 )
 
-from app.models import Role
+from app.models import OrderKind, OrderStatus, PaymentMethod, Role
 
 
 def _valid_timezone(value: str) -> str:
@@ -218,3 +218,72 @@ class MenuImportIn(Input):
 
 class MenuImportOut(BaseModel):
     created: int
+
+
+# Caja
+Cents = Annotated[int, Field(ge=0, le=100_000_000)]
+
+
+class CashSessionOut(BaseModel):
+    id: uuid.UUID
+    opened_at: datetime
+    opened_by: str
+    opening_cash_cents: int
+
+
+class RegisterOut(BaseModel):
+    session: CashSessionOut | None
+    # Lo cobrado en esta caja.
+    sales_cents: int
+    # El fondo con que se abrió la última vez.
+    suggested_opening_cents: int | None
+    # Hora del servidor, para que los cronómetros no dependan del reloj del celular.
+    now: datetime
+
+
+class OpenRegisterIn(Input):
+    opening_cash_cents: Cents
+
+
+class OrderItemIn(Input):
+    product_id: uuid.UUID
+    quantity: Annotated[int, Field(ge=1, le=999)]
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+
+
+class OrderIn(Input):
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    kind: OrderKind
+    items: Annotated[list[OrderItemIn], Field(min_length=1, max_length=100)]
+
+
+class OrderItemOut(Output):
+    product_id: uuid.UUID | None
+    name: str
+    unit_price_cents: int
+    quantity: int
+    note: str
+
+
+class OrderOut(Output):
+    id: uuid.UUID
+    number: int
+    label: str
+    kind: OrderKind
+    status: OrderStatus
+    total_cents: int
+    created_at: datetime
+    ready_at: datetime | None
+    closed_at: datetime | None
+    payment_method: PaymentMethod | None
+    paid_at: datetime | None
+    cash_received_cents: int | None
+    items: list[OrderItemOut]
+
+
+class PayIn(Input):
+    method: PaymentMethod
+    # Solo en efectivo: con cuánto pagó.
+    cash_received_cents: Cents | None = None
+    # Cobrar y además marcar como listo, para cerrar el pedido de una vez.
+    close: bool = False
