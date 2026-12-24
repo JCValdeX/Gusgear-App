@@ -38,9 +38,17 @@ No inventes productos ni precios. Si la imagen no es un menú, devuelve la lista
 REQUEST = "Escribe los productos de este menú."
 
 UNCLEAR = "No pudimos leer tu menú. Intenta con una foto más clara o con mejor luz."
-BAD_FILE = "No pudimos abrir ese archivo. Prueba con una foto JPG o PNG."
-BUSY = "Hay muchas personas subiendo menús en este momento. Espera un minuto y vuelve a intentar."
-DOWN = "No pudimos leer tu menú en este momento. Intenta de nuevo en unos minutos."
+TOO_LONG = "Tu menú es muy largo para leerlo de una vez. Sube una foto por cada página."
+# Se acabó el uso permitido (por minuto o por día) del servicio de IA.
+BUSY = (
+    "Por ahora no es posible leer menús: llegamos al límite de uso. "
+    "Intenta de nuevo en unos minutos o agrega tus productos a mano."
+)
+# Cualquier otra falla del servicio de IA: caído, sin conexión, clave mala, sin saldo…
+DOWN = (
+    "En este momento no es posible leer tu menú. "
+    "Intenta de nuevo más tarde o agrega tus productos a mano."
+)
 
 
 class _Product(BaseModel):
@@ -59,10 +67,17 @@ class MenuReadError(Exception):
 
 
 def read_menu(content: bytes, media_type: str) -> list[DetectedProduct]:
-    if settings.menu_ai == "claude":
-        reading = _read_with_claude(content, media_type)
-    else:
-        reading = _read_with_gemini(content, media_type)
+    try:
+        if settings.menu_ai == "claude":
+            reading = _read_with_claude(content, media_type)
+        else:
+            reading = _read_with_gemini(content, media_type)
+    except MenuReadError:
+        raise
+    except Exception:
+        # Algo que no esperábamos (red, la librería…): la persona ve un aviso, no un error 500.
+        log.exception("Falla inesperada al leer el menú")
+        raise MenuReadError(DOWN) from None
     products = [
         DetectedProduct(
             name=_tidy(p.name)[:100],
@@ -118,17 +133,15 @@ def _read_with_gemini(content: bytes, media_type: str) -> _Reading:
                 response_schema=_Reading,
             ),
         )
-    except genai_errors.ClientError as error:
-        log.warning("Gemini rechazó la petición: %s %s", error.code, error.message)
-        raise MenuReadError(BUSY if error.code == 429 else BAD_FILE) from None
-    except genai_errors.APIError:
-        log.exception("Falló la lectura del menú con Gemini")
-        raise MenuReadError(DOWN) from None
+    except genai_errors.APIError as error:
+        log.warning("Gemini falló: %s %s", error.code, error.message)
+        raise MenuReadError(BUSY if error.code == 429 else DOWN) from None
 
     reading = response.parsed
     if not isinstance(reading, _Reading):
-        log.warning("Lectura del menú incompleta con Gemini: %s", response.candidates)
-        raise MenuReadError(UNCLEAR)
+        reason = response.candidates[0].finish_reason if response.candidates else None
+        log.warning("Lectura del menú incompleta con Gemini: %s", reason)
+        raise MenuReadError(TOO_LONG if reason == genai_types.FinishReason.MAX_TOKENS else UNCLEAR)
     return reading
 
 
@@ -165,15 +178,12 @@ def _read_with_claude(content: bytes, media_type: str) -> _Reading:
         )
     except anthropic.RateLimitError:
         raise MenuReadError(BUSY) from None
-    except anthropic.BadRequestError as error:
-        log.warning("Claude rechazó el archivo: %s", error.message)
-        raise MenuReadError(BAD_FILE) from None
-    except anthropic.APIError:
-        log.exception("Falló la lectura del menú con Claude")
+    except anthropic.APIError as error:
+        log.warning("Claude falló: %s", error.message)
         raise MenuReadError(DOWN) from None
 
     reading = response.parsed_output
     if response.stop_reason != "end_turn" or reading is None:
         log.warning("Lectura del menú incompleta con Claude: %s", response.stop_reason)
-        raise MenuReadError(UNCLEAR)
+        raise MenuReadError(TOO_LONG if response.stop_reason == "max_tokens" else UNCLEAR)
     return reading

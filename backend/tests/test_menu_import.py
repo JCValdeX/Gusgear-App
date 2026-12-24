@@ -130,14 +130,16 @@ PRODUCTS = [
 ]
 
 
-def use_gemini(monkeypatch, parsed=None, error=None, key="clave-de-prueba"):
+def use_gemini(monkeypatch, parsed=None, error=None, key="clave-de-prueba", finish_reason="STOP"):
     sent = {}
 
     def generate_content(**kwargs):
         sent.update(kwargs)
         if error:
             raise error
-        return SimpleNamespace(parsed=parsed, candidates=[])
+        return SimpleNamespace(
+            parsed=parsed, candidates=[SimpleNamespace(finish_reason=finish_reason)]
+        )
 
     client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
     monkeypatch.setattr(settings, "menu_ai", "gemini")
@@ -188,14 +190,16 @@ def test_claude_reads_menu(monkeypatch):
         ),
         (
             lambda m: use_gemini(m, error=genai_errors.ClientError(400, {"error": {}})),
-            menu_reader.BAD_FILE,
+            menu_reader.DOWN,
         ),
+        (lambda m: use_gemini(m, finish_reason="MAX_TOKENS"), menu_reader.TOO_LONG),
+        (lambda m: use_gemini(m, error=RuntimeError("se cerró la conexión")), menu_reader.DOWN),
         (
             lambda m: use_gemini(m, error=genai_errors.ServerError(503, {"error": {}})),
             menu_reader.DOWN,
         ),
         (lambda m: use_claude(m, products=[]), "No encontramos"),
-        (lambda m: use_claude(m, stop_reason="max_tokens"), menu_reader.UNCLEAR),
+        (lambda m: use_claude(m, stop_reason="max_tokens"), menu_reader.TOO_LONG),
         (lambda m: use_claude(m, stop_reason="refusal"), menu_reader.UNCLEAR),
     ],
 )

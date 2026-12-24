@@ -79,9 +79,15 @@ export function MenuImportPage() {
               {read.error.message}
             </p>
           </div>
-          <button type="button" className={PRIMARY_LINK} onClick={restart}>
-            Intentar otra vez
-          </button>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button type="button" className={PRIMARY_LINK} onClick={restart}>
+              Intentar otra vez
+            </button>
+            <Link to="../nuevo" relative="path" className={SECONDARY_LINK}>
+              <Icon name="add" className="size-5" />
+              Agregar a mano
+            </Link>
+          </div>
         </section>
       </Shell>
     )
