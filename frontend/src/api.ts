@@ -100,6 +100,7 @@ export type CashCut = CashSummary & {
   difference_cents: number
   notes: string
 }
+export type CashCutDetail = { cut: CashCut; orders: Order[] }
 export type CashCuts = { cuts: CashCut[]; total_sales_cents: number; difference_cents: number }
 
 export const PAYMENT_NAMES: Record<PaymentMethod, string> = {

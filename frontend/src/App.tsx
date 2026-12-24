@@ -8,7 +8,7 @@ import { CategoriesPage } from './pages/CategoriesPage.tsx'
 import { InvitationPage } from './pages/InvitationPage.tsx'
 import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
-import { CashCutsPage, CloseRegisterPage } from './pages/CashCutPages.tsx'
+import { CashCutDetailPage, CashCutsPage, CloseRegisterPage } from './pages/CashCutPages.tsx'
 import { OrderPage } from './pages/OrderPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 import { MenuImportPage } from './pages/MenuImportPage.tsx'
@@ -53,6 +53,7 @@ function SignedIn() {
         <Route path="caja/nuevo" element={<OrderPage />} />
         <Route path="caja/cerrar" element={<CloseRegisterPage />} />
         <Route path="caja/cortes" element={<CashCutsPage />} />
+        <Route path="caja/cortes/:cutId" element={<CashCutDetailPage />} />
         <Route path="caja/:orderId" element={<OrderPage />} />
         <Route path="menu" element={<MenuPage />} />
         <Route path="menu/nuevo" element={<ProductPage />} />

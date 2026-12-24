@@ -278,7 +278,8 @@ function OrdersList({ register }: { register: Register }) {
   )
 }
 
-function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) {
+/** Tarjeta de un pedido. Sin onCharge solo se ve, como en el historial. */
+export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => void }) {
   const business = useBusiness()
   const refresh = useRefreshRegister(business.id)
   const now = useNow()
@@ -374,7 +375,7 @@ function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) 
         </p>
       </div>
 
-      {isOpen && !order.paid_at && (
+      {onCharge && isOpen && !order.paid_at && (
         <div className="flex flex-wrap gap-2">
           <Link to={order.id} className={`${SECONDARY_LINK} px-3`} aria-label="Editar pedido">
             <Icon name="edit" className="size-5" />
@@ -385,7 +386,7 @@ function OrderCard({ order, onCharge }: { order: Order; onCharge: () => void }) 
           </button>
         </div>
       )}
-      {isOpen && order.paid_at && readyButton('w-full', 'Marcar listo')}
+      {onCharge && isOpen && order.paid_at && readyButton('w-full', 'Marcar listo')}
       <ErrorNote error={ready.error} />
     </li>
   )

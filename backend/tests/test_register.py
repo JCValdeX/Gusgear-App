@@ -323,3 +323,30 @@ def test_history_by_month(caja, ana, url, db):
 
 def test_cashier_cannot_see_history(caja, url):
     assert caja.get(f"{url}/cash-cuts").status_code == 403
+
+
+def test_cut_shows_its_orders(caja, ana, url, menu, add_user, add_business, login):
+    open_register(caja, url)
+    first = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 2}])
+    pay(caja, url, first, "card")
+    second = new_order(caja, url, [{"product_id": menu["horchata"], "quantity": 1}])
+    caja.post(f"{url}/orders/{second['id']}/cancel")
+    cut = caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000}).json()
+    # Lo de la caja siguiente no aparece en el corte anterior.
+    open_register(caja, url)
+    new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+
+    detail = ana.get(f"{url}/cash-cuts/{cut['id']}").json()
+    assert detail["cut"]["id"] == cut["id"]
+    assert detail["cut"]["total_sales_cents"] == 5000
+    assert [(o["number"], o["status"]) for o in detail["orders"]] == [
+        (2, "cancelled"),
+        (1, "closed"),
+    ]
+
+    assert caja.get(f"{url}/cash-cuts/{cut['id']}").status_code == 403
+    open_now = caja.get(f"{url}/register").json()["session"]["id"]
+    assert ana.get(f"{url}/cash-cuts/{open_now}").status_code == 404
+    other = add_business("Cafe", {add_user("beto@test.com"): Role.owner})
+    beto = login("beto@test.com")
+    assert beto.get(f"/api/businesses/{other.id}/cash-cuts/{cut['id']}").status_code == 404

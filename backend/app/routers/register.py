@@ -21,6 +21,7 @@ from app.models import (
     Product,
 )
 from app.schemas import (
+    CashCutDetail,
     CashCutOut,
     CashCutsOut,
     CashSessionOut,
@@ -207,12 +208,8 @@ def open_register(data: OpenRegisterIn, access: StaffAccess, db: Db) -> Register
     return get_register(access, db)
 
 
-@router.get("/orders")
-def list_orders(access: StaffAccess, db: Db) -> list[OrderOut]:
-    """Pedidos de la caja abierta, el más nuevo primero."""
-    session = open_session(db, access)
-    if session is None:
-        return []
+def session_orders(db: Session, session: CashSession) -> list[OrderOut]:
+    """Pedidos de una caja, el más nuevo primero."""
     orders = db.scalars(
         select(Order)
         .options(selectinload(Order.items))
@@ -220,6 +217,13 @@ def list_orders(access: StaffAccess, db: Db) -> list[OrderOut]:
         .order_by(Order.number.desc())
     )
     return [OrderOut.model_validate(o) for o in orders]
+
+
+@router.get("/orders")
+def list_orders(access: StaffAccess, db: Db) -> list[OrderOut]:
+    """Pedidos de la caja abierta."""
+    session = open_session(db, access)
+    return session_orders(db, session) if session else []
 
 
 @router.post("/orders", status_code=status.HTTP_201_CREATED)
@@ -364,4 +368,22 @@ def list_cash_cuts(access: OwnerAccess, db: Db, month: date | None = None) -> Ca
         cuts=cuts,
         total_sales_cents=sum(c.total_sales_cents for c in cuts),
         difference_cents=sum(c.difference_cents for c in cuts),
+    )
+
+
+@router.get("/cash-cuts/{cut_id}")
+def get_cash_cut(cut_id: uuid.UUID, access: OwnerAccess, db: Db) -> CashCutDetail:
+    """Un corte con todos los pedidos de ese turno."""
+    session = db.scalar(
+        select(CashSession).where(
+            CashSession.id == cut_id,
+            CashSession.business_id == access.business.id,
+            CashSession.closed_at.is_not(None),
+        )
+    )
+    if session is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Corte no encontrado")
+    return CashCutDetail(
+        cut=cut_out(session, summarize(db, [session])[session.id]),
+        orders=session_orders(db, session),
     )

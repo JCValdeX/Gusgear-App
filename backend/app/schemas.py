@@ -330,3 +330,8 @@ class CashCutsOut(BaseModel):
     cuts: list[CashCutOut]
     total_sales_cents: int
     difference_cents: int
+
+
+class CashCutDetail(BaseModel):
+    cut: CashCutOut
+    orders: list[OrderOut]

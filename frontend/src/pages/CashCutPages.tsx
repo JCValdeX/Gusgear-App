@@ -1,12 +1,19 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { api, type Business, type CashCut, type CashCuts, type OpenCashSummary } from '../api.ts'
+import { Link, useNavigate, useParams } from 'react-router'
+import {
+  api,
+  type Business,
+  type CashCut,
+  type CashCutDetail,
+  type CashCuts,
+  type OpenCashSummary,
+} from '../api.ts'
 import { ErrorNote, formatMoney, Icon, Loading } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
-import { formatTime, MoneyInput, Pill, useRefreshRegister } from './RegisterPage.tsx'
+import { formatTime, MoneyInput, OrderCard, Pill, useRefreshRegister } from './RegisterPage.tsx'
 
 /** "Lunes 21 dic 2026" */
 function formatDay(iso: string, business: Business) {
@@ -304,7 +311,11 @@ export function CashCutsPage() {
           ) : (
             <ul className="space-y-4">
               {cuts.data.cuts.map((cut) => (
-                <li key={cut.id} className="space-y-3 rounded-card border border-line bg-white p-5 shadow-sm sm:p-6">
+                <li key={cut.id}>
+                  <Link
+                    to={cut.id}
+                    className="block space-y-3 rounded-card border border-line bg-white p-5 shadow-sm hover:border-leaf focus-visible:outline-2 focus-visible:outline-leaf sm:p-6"
+                  >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h2 className="font-display text-xl font-semibold">
@@ -332,6 +343,7 @@ export function CashCutsPage() {
                     </p>
                   </div>
                   {cut.notes && <p className="rounded-xl bg-sand px-4 py-2 text-sm">“{cut.notes}”</p>}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -348,5 +360,106 @@ function Stat({ label, value, className = '' }: { label: string; value: string; 
       <p className="text-sm text-muted">{label}</p>
       <p className={`mt-1 font-display text-2xl font-bold tabular-nums ${className}`}>{value}</p>
     </div>
+  )
+}
+
+type Filter = 'all' | 'paid' | 'cancelled'
+
+/** Un corte del historial con todos sus pedidos, como se veía la caja ese día. */
+export function CashCutDetailPage() {
+  const { cutId = '' } = useParams()
+  const business = useBusiness()
+  const money = (cents: number) => formatMoney(cents, business.currency)
+  const [filter, setFilter] = useState<Filter>('all')
+
+  const detail = useQuery({
+    queryKey: [...businessKey(business.id), 'cash-cuts', cutId],
+    queryFn: () => api<CashCutDetail>('GET', `/businesses/${business.id}/cash-cuts/${cutId}`),
+  })
+
+  if (detail.error) return <ErrorNote error={detail.error} />
+  if (!detail.data) return <Loading />
+  const { cut, orders } = detail.data
+  const cancelled = orders.filter((o) => o.status === 'cancelled')
+  const shown =
+    filter === 'all'
+      ? orders
+      : filter === 'cancelled'
+        ? cancelled
+        : orders.filter((o) => o.status !== 'cancelled')
+  const tabs: { id: Filter; label: string; count: number }[] = [
+    { id: 'all', label: 'Todos', count: orders.length },
+    { id: 'paid', label: 'Cobrados', count: orders.length - cancelled.length },
+    { id: 'cancelled', label: 'Cancelados', count: cancelled.length },
+  ]
+
+  return (
+    <>
+      <Header
+        back={<BackLink to="..">Historial</BackLink>}
+        title={formatDay(cut.opened_at, business)}
+        subtitle={[
+          `${formatTime(cut.opened_at, business)} – ${formatTime(cut.closed_at, business)}`,
+          cut.opened_by && `Abrió: ${cut.opened_by}`,
+          cut.closed_by && `Cerró: ${cut.closed_by}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      />
+
+      <section className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-white p-4 shadow-sm sm:p-5">
+        <div className="rounded-xl bg-sand px-4 py-2">
+          <p className="text-xs text-muted">Total vendido</p>
+          <p className="font-display text-2xl font-bold tabular-nums">
+            {money(cut.total_sales_cents)}
+          </p>
+        </div>
+        <p className="min-w-0 flex-1 text-sm text-muted">
+          Efectivo: {money(cut.cash_sales_cents)} · Tarjeta: {money(cut.card_sales_cents)} ·
+          Transferencia: {money(cut.transfer_sales_cents)}
+          <br />
+          Esperado en caja: {money(cut.expected_cash_cents)} · Contado:{' '}
+          {money(cut.counted_cash_cents)}
+        </p>
+        <DifferencePill cents={cut.difference_cents} money={money} />
+      </section>
+      {cut.notes && <p className="rounded-xl bg-sand px-4 py-3 text-sm">“{cut.notes}”</p>}
+
+      <div role="tablist" aria-label="Filtrar pedidos" className="flex flex-wrap gap-2">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === tab.id}
+            onClick={() => setFilter(tab.id)}
+            className={`flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
+              filter === tab.id ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-sand'
+            }`}
+          >
+            {tab.label}
+            <span
+              className={`grid min-w-6 place-items-center rounded-full px-1.5 text-xs tabular-nums ${
+                filter === tab.id ? 'bg-white text-brand' : 'bg-sand text-muted'
+              }`}
+            >
+              {tab.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {shown.length === 0 ? (
+        <section className="rounded-card border border-dashed border-line bg-white p-8 text-center text-muted">
+          {orders.length === 0 ? 'En este turno no hubo pedidos.' : 'No hay pedidos aquí.'}
+        </section>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {shown.map((order) => (
+            <OrderCard key={order.id} order={order} />
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
