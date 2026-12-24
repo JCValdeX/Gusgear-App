@@ -379,7 +379,7 @@ export function InvitePage() {
           </h1>
         </div>
         <p className="mt-2 text-sm text-muted">
-          Crearemos un enlace para que entre a {business.name}. Mándaselo por WhatsApp o correo.
+          Le enviaremos un enlace por correo para que entre a {business.name}.
         </p>
       </header>
 

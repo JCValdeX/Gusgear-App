@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { api, type AdminBusiness, type CreatedInvitation } from '../api.ts'
 import { ME_KEY } from '../session.ts'
 import {
@@ -91,6 +92,20 @@ function BusinessCard({ business }: { business: AdminBusiness }) {
       api<CreatedInvitation>('POST', `/admin/businesses/${business.id}/invitations`, { email }),
     onSuccess: refresh,
   })
+  const cancel = useMutation({
+    mutationFn: (invitationId: string) =>
+      api('DELETE', `/admin/businesses/${business.id}/invitations/${invitationId}`),
+    onSettled: refresh,
+  })
+  const [deleting, setDeleting] = useState(false)
+  const [typed, setTyped] = useState('')
+  const remove = useMutation({
+    mutationFn: () => api('DELETE', `/admin/businesses/${business.id}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ME_KEY })
+      return refresh()
+    },
+  })
 
   return (
     <Card>
@@ -112,14 +127,63 @@ function BusinessCard({ business }: { business: AdminBusiness }) {
             ))}
           </ul>
         </div>
-        <Button
-          look={business.is_active ? 'danger' : 'secondary'}
-          disabled={setActive.isPending}
-          onClick={() => setActive.mutate(!business.is_active)}
-        >
-          {business.is_active ? 'Suspender' : 'Reactivar'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            look="secondary"
+            disabled={setActive.isPending}
+            onClick={() => setActive.mutate(!business.is_active)}
+          >
+            {business.is_active ? 'Suspender' : 'Reactivar'}
+          </Button>
+          {!deleting && (
+            <Button look="danger" onClick={() => setDeleting(true)}>
+              Eliminar
+            </Button>
+          )}
+        </div>
       </div>
+      {deleting && (
+        <form
+          className="mt-4 space-y-3 rounded-lg border border-red-200 bg-red-50 p-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            remove.mutate()
+          }}
+        >
+          <p className="text-sm">
+            <strong>Esto no se puede deshacer.</strong> Se borra {business.name} con todo lo suyo:
+            menú, fotos, pedidos, cortes de caja, equipo e invitaciones. Las cuentas de las
+            personas se quedan, por si están en otros negocios. Si solo quieres pausarlo, mejor
+            usa Suspender.
+          </p>
+          <Input
+            label={`Escribe "${business.name}" para confirmar`}
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            autoComplete="off"
+          />
+          <ErrorNote error={remove.error} />
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              look="secondary"
+              onClick={() => {
+                setDeleting(false)
+                setTyped('')
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              className="bg-red-700 text-white hover:bg-red-800"
+              look="danger"
+              disabled={typed.trim() !== business.name || remove.isPending}
+            >
+              Eliminar para siempre
+            </Button>
+          </div>
+        </form>
+      )}
       {business.pending_owner_invitations.map((invitation) => (
         <div key={invitation.id} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <p className="min-w-48 flex-1 break-all text-stone-600">
@@ -131,12 +195,19 @@ function BusinessCard({ business }: { business: AdminBusiness }) {
             disabled={renew.isPending}
             onClick={() => renew.mutate(invitation.email)}
           >
-            Crear enlace nuevo
+            Reenviar
+          </Button>
+          <Button
+            look="danger"
+            disabled={cancel.isPending}
+            onClick={() => cancel.mutate(invitation.id)}
+          >
+            Cancelar
           </Button>
         </div>
       ))}
       <div className="mt-3 space-y-3 empty:hidden">
-        <ErrorNote error={setActive.error ?? renew.error} />
+        <ErrorNote error={setActive.error ?? renew.error ?? cancel.error} />
         {renew.data && <InviteLink key={renew.data.id} invitation={renew.data} />}
       </div>
     </Card>

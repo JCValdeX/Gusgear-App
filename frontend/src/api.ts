@@ -27,7 +27,7 @@ export type Invitation = {
   expires_at: string
   created_at: string
 }
-export type CreatedInvitation = Invitation & { invite_url: string }
+export type CreatedInvitation = Invitation & { invite_url: string; email_sent: boolean }
 
 export type InvitationPreview = {
   business_id: string

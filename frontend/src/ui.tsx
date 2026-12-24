@@ -113,10 +113,19 @@ export function InviteLink({ invitation }: { invitation: CreatedInvitation }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="space-y-3 rounded-lg bg-emerald-50 p-4">
-      <p className="text-sm">
-        Manda este enlace a <strong className="break-all">{invitation.email}</strong>. Sirve una
-        sola vez, vence el {formatDate(invitation.expires_at)} y no se vuelve a mostrar.
-      </p>
+      {invitation.email_sent ? (
+        <p className="text-sm">
+          Le mandamos un correo a <strong className="break-all">{invitation.email}</strong> con el
+          enlace. Si no le llega, pídele que revise su carpeta de spam o mándale este enlace por
+          WhatsApp. Sirve una sola vez y vence el {formatDate(invitation.expires_at)}.
+        </p>
+      ) : (
+        <p className="text-sm">
+          No pudimos mandar el correo. Manda este enlace a{' '}
+          <strong className="break-all">{invitation.email}</strong> por WhatsApp o correo. Sirve una
+          sola vez, vence el {formatDate(invitation.expires_at)} y no se vuelve a mostrar.
+        </p>
+      )}
       <Input
         label="Enlace de invitación"
         readOnly
