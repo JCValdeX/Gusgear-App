@@ -348,16 +348,19 @@ function BarChart({
         )}
       </div>
       <div className="flex justify-between text-xs text-muted">{labels}</div>
-      <table className="sr-only">
-        <caption>{caption}</caption>
-        <tbody>
-          {bars.map((bar) => (
-            <tr key={bar.key}>
-              <td>{bar.tooltip}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Para lectores de pantalla. Una tabla no respeta la altura de sr-only: va en un div. */}
+      <div className="sr-only">
+        <table>
+          <caption>{caption}</caption>
+          <tbody>
+            {bars.map((bar) => (
+              <tr key={bar.key}>
+                <td>{bar.tooltip}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }

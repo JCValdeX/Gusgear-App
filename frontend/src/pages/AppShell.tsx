@@ -50,7 +50,7 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh lg:flex">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-line bg-white p-6 lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-white p-6 lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div className="space-y-6">
           <div className="space-y-4">
             <Logo className="px-2" />
