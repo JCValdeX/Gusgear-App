@@ -10,7 +10,15 @@ import {
   type Register,
 } from '../api.ts'
 import { toast } from 'sonner'
-import { ErrorNote, Icon, Loading, SlidingPill, afterDialogExit, formatMoney, type IconName } from '../ui.tsx'
+import {
+  ErrorNote,
+  Icon,
+  Loading,
+  FilterTabs,
+  afterDialogExit,
+  formatMoney,
+  type IconName,
+} from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
@@ -195,7 +203,8 @@ function OrdersList({ register }: { register: Register }) {
   if (orders.error) return <ErrorNote error={orders.error} />
   const all = orders.data ?? []
   const open = all.filter((o) => o.status === 'open')
-  const shown = filter === 'all' ? all : filter === 'open' ? open : all.filter((o) => o.status !== 'open')
+  const shown =
+    filter === 'all' ? all : filter === 'open' ? open : all.filter((o) => o.status !== 'open')
   const tabs: { id: Filter; label: string; count: number }[] = [
     { id: 'all', label: 'Todos', count: all.length },
     { id: 'open', label: 'Abiertos', count: open.length },
@@ -221,52 +230,39 @@ function OrdersList({ register }: { register: Register }) {
           </p>
         </div>
         <div className="flex w-full gap-3 sm:w-auto">
-          <Link to="cerrar" className={`${SECONDARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-4`}>
+          <Link
+            to="cerrar"
+            className={`${SECONDARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-4`}
+          >
             {/* En pantallas angostas sin ícono, para que ambos quepan en un renglón. */}
             <Icon name="lock" className="size-5 max-[400px]:hidden" />
             Cerrar caja
           </Link>
-          <Link to="nuevo" className={`${PRIMARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-6`}>
+          <Link
+            to="nuevo"
+            className={`${PRIMARY_LINK} flex-1 px-3 whitespace-nowrap sm:flex-none sm:px-6`}
+          >
             <Icon name="add" className="size-5 max-[400px]:hidden" />
             Nuevo pedido
           </Link>
         </div>
       </header>
 
-      <div role="tablist" aria-label="Filtrar pedidos" className="relative flex flex-wrap gap-2">
-        <SlidingPill value={filter} className="rounded-full bg-brand" />
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === tab.id}
-            onClick={() => setFilter(tab.id)}
-            className={`relative flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
-              filter === tab.id
-                ? 'border-transparent text-white'
-                : 'border-line bg-white hover:bg-sand'
-            }`}
-          >
-            {tab.label}
-            {orders.data && (
-            <span
-              className={`grid min-w-6 place-items-center rounded-full px-1.5 text-xs tabular-nums ${
-                filter === tab.id ? 'bg-white text-brand' : 'bg-sand text-muted'
-              }`}
-            >
-              {tab.count}
-            </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label="Filtrar pedidos"
+        tabs={tabs}
+        value={filter}
+        onChange={setFilter}
+        showCounts={!!orders.data}
+      />
 
       {!orders.data ? (
         <Loading shape="cards" />
       ) : shown.length === 0 ? (
         <section className="rounded-card border border-dashed border-line bg-white p-8 text-center text-muted">
-          {all.length === 0 ? 'Todavía no hay pedidos. Toca "Nuevo pedido" para empezar.' : 'No hay pedidos aquí.'}
+          {all.length === 0
+            ? 'Todavía no hay pedidos. Toca "Nuevo pedido" para empezar.'
+            : 'No hay pedidos aquí.'}
         </section>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -276,9 +272,7 @@ function OrdersList({ register }: { register: Register }) {
         </ul>
       )}
 
-      {charging && (
-        <ChargeDialog order={charging} closeAfter onDone={() => setCharging(null)} />
-      )}
+      {charging && <ChargeDialog order={charging} closeAfter onDone={() => setCharging(null)} />}
     </>
   )
 }
@@ -304,7 +298,9 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
 
   const statusPill = !isOpen ? (
-    <Pill className="bg-sand text-muted">{order.status === 'closed' ? 'Cerrado' : 'Cancelado'}</Pill>
+    <Pill className="bg-sand text-muted">
+      {order.status === 'closed' ? 'Cerrado' : 'Cancelado'}
+    </Pill>
   ) : readyAt ? (
     <Pill className="animate-pop bg-brand-soft text-brand">
       <Icon name="done" className="size-3.5" /> Listo
@@ -385,7 +381,11 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
 
       {onCharge && isOpen && !order.paid_at && (
         <div className="flex gap-2">
-          <Link to={order.id} className={`${SECONDARY_LINK} shrink-0 px-2.5`} aria-label="Editar pedido">
+          <Link
+            to={order.id}
+            className={`${SECONDARY_LINK} shrink-0 px-2.5`}
+            aria-label="Editar pedido"
+          >
             <Icon name="edit" className="size-5" />
           </Link>
           {!readyAt && readyButton('shrink-0 px-2.5', 'Listo')}
@@ -423,9 +423,7 @@ const METHODS: { id: PaymentMethod; label: string; icon: IconName }[] = [
 
 /** Billetes con que probablemente paguen: el total redondeado hacia arriba. */
 function quickAmounts(total: number) {
-  const options = [5000, 10000, 20000, 50000, 100000].map(
-    (step) => Math.ceil(total / step) * step,
-  )
+  const options = [5000, 10000, 20000, 50000, 100000].map((step) => Math.ceil(total / step) * step)
   return [...new Set(options)].filter((cents) => cents >= total && cents > 0).slice(0, 3)
 }
 
@@ -522,7 +520,9 @@ export function ChargeDialog({
               <label
                 key={m.id}
                 className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium has-focus-visible:outline-2 has-focus-visible:outline-leaf ${
-                  method === m.id ? 'border-leaf bg-brand-soft text-brand' : 'border-line hover:bg-sand'
+                  method === m.id
+                    ? 'border-leaf bg-brand-soft text-brand'
+                    : 'border-line hover:bg-sand'
                 }`}
               >
                 <input
@@ -542,7 +542,12 @@ export function ChargeDialog({
 
         {method === 'cash' && (
           <div className="space-y-3">
-            <MoneyInput label="¿Con cuánto paga?" value={received} onChange={setReceived} autoFocus />
+            <MoneyInput
+              label="¿Con cuánto paga?"
+              value={received}
+              onChange={setReceived}
+              autoFocus
+            />
             <div className="grid grid-cols-3 gap-2">
               {quickAmounts(order.total_cents).map((cents) => (
                 <button
@@ -569,7 +574,9 @@ export function ChargeDialog({
                 }`}
               >
                 {shortCash ? 'Falta:' : 'Cambio:'}
-                <span className="font-display text-2xl tabular-nums">{money(Math.abs(change))}</span>
+                <span className="font-display text-2xl tabular-nums">
+                  {money(Math.abs(change))}
+                </span>
               </p>
             )}
           </div>

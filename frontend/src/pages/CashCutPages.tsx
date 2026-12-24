@@ -9,7 +9,7 @@ import {
   type CashCuts,
   type OpenCashSummary,
 } from '../api.ts'
-import { ErrorNote, Icon, Loading, SlidingPill, formatMoney } from '../ui.tsx'
+import { ErrorNote, Icon, FilterTabs, Loading, MonthToggle, formatMoney } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
@@ -32,7 +32,17 @@ export function formatDay(iso: string, business: Business) {
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${parts.day} ${parts.month} ${parts.year}`
 }
 
-function Header({ back, title, subtitle, action }: { back: ReactNode; title: string; subtitle?: string; action?: ReactNode }) {
+function Header({
+  back,
+  title,
+  subtitle,
+  action,
+}: {
+  back: ReactNode
+  title: string
+  subtitle?: string
+  action?: ReactNode
+}) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div>
@@ -167,7 +177,10 @@ export function CloseRegisterPage() {
         >
           <h2 className="font-display text-xl font-semibold">Conteo de efectivo</h2>
           {data.unpaid_orders > 0 && (
-            <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p
+              role="alert"
+              className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+            >
               {data.unpaid_orders === 1
                 ? 'Tienes 1 pedido sin cobrar.'
                 : `Tienes ${data.unpaid_orders} pedidos sin cobrar.`}{' '}
@@ -269,24 +282,7 @@ export function CashCutsPage() {
       <Header
         back={<BackLink to="..">Caja</BackLink>}
         title="Historial de cortes"
-        action={
-          <div className="relative flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
-            <SlidingPill value={monthsAgo} className="rounded-lg bg-white shadow-sm" />
-            {['Este mes', 'Mes pasado'].map((label, index) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={monthsAgo === index}
-                onClick={() => setMonthsAgo(index)}
-                className={`relative min-h-11 rounded-lg px-4 font-medium ${
-                  monthsAgo === index ? 'text-ink' : 'text-muted hover:text-ink'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        }
+        action={<MonthToggle monthsAgo={monthsAgo} onChange={setMonthsAgo} />}
       />
 
       {cuts.error ? (
@@ -317,33 +313,37 @@ export function CashCutsPage() {
                     to={cut.id}
                     className="block space-y-3 rounded-card border border-line bg-white p-5 shadow-sm hover:border-leaf focus-visible:outline-2 focus-visible:outline-leaf sm:p-6"
                   >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-display text-xl font-semibold">
-                        {formatDay(cut.opened_at, business)}
-                      </h2>
-                      <p className="text-sm text-muted">
-                        {formatTime(cut.opened_at, business)} – {formatTime(cut.closed_at, business)}
-                        {cut.closed_by && ` · Cerró: ${cut.closed_by}`}
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h2 className="font-display text-xl font-semibold">
+                          {formatDay(cut.opened_at, business)}
+                        </h2>
+                        <p className="text-sm text-muted">
+                          {formatTime(cut.opened_at, business)} –{' '}
+                          {formatTime(cut.closed_at, business)}
+                          {cut.closed_by && ` · Cerró: ${cut.closed_by}`}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <DifferencePill cents={cut.difference_cents} money={money} />
+                        <p className="font-display text-2xl font-bold tabular-nums">
+                          {money(cut.total_sales_cents)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3 text-sm text-muted">
+                      <p>
+                        Efectivo: {money(cut.cash_sales_cents)} · Tarjeta:{' '}
+                        {money(cut.card_sales_cents)} · Transferencia:{' '}
+                        {money(cut.transfer_sales_cents)}
+                      </p>
+                      <p>
+                        {cut.orders_count} {cut.orders_count === 1 ? 'pedido' : 'pedidos'}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <DifferencePill cents={cut.difference_cents} money={money} />
-                      <p className="font-display text-2xl font-bold tabular-nums">
-                        {money(cut.total_sales_cents)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3 text-sm text-muted">
-                    <p>
-                      Efectivo: {money(cut.cash_sales_cents)} · Tarjeta: {money(cut.card_sales_cents)} ·
-                      Transferencia: {money(cut.transfer_sales_cents)}
-                    </p>
-                    <p>
-                      {cut.orders_count} {cut.orders_count === 1 ? 'pedido' : 'pedidos'}
-                    </p>
-                  </div>
-                  {cut.notes && <p className="rounded-xl bg-sand px-4 py-2 text-sm">“{cut.notes}”</p>}
+                    {cut.notes && (
+                      <p className="rounded-xl bg-sand px-4 py-2 text-sm">“{cut.notes}”</p>
+                    )}
                   </Link>
                 </li>
               ))}
@@ -355,7 +355,15 @@ export function CashCutsPage() {
   )
 }
 
-function Stat({ label, value, className = '' }: { label: string; value: string; className?: string }) {
+function Stat({
+  label,
+  value,
+  className = '',
+}: {
+  label: string
+  value: string
+  className?: string
+}) {
   return (
     <div className="rounded-card border border-line bg-white p-5 shadow-sm">
       <p className="text-sm text-muted">{label}</p>
@@ -426,30 +434,7 @@ export function CashCutDetailPage() {
       </section>
       {cut.notes && <p className="rounded-xl bg-sand px-4 py-3 text-sm">“{cut.notes}”</p>}
 
-      <div role="tablist" aria-label="Filtrar pedidos" className="relative flex flex-wrap gap-2">
-        <SlidingPill value={filter} className="rounded-full bg-brand" />
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === tab.id}
-            onClick={() => setFilter(tab.id)}
-            className={`relative flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
-              filter === tab.id ? 'border-transparent text-white' : 'border-line bg-white hover:bg-sand'
-            }`}
-          >
-            {tab.label}
-            <span
-              className={`grid min-w-6 place-items-center rounded-full px-1.5 text-xs tabular-nums ${
-                filter === tab.id ? 'bg-white text-brand' : 'bg-sand text-muted'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
+      <FilterTabs label="Filtrar pedidos" tabs={tabs} value={filter} onChange={setFilter} />
 
       {shown.length === 0 ? (
         <section className="rounded-card border border-dashed border-line bg-white p-8 text-center text-muted">
