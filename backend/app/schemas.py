@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from zoneinfo import available_timezones
 
@@ -335,3 +335,49 @@ class CashCutsOut(BaseModel):
 class CashCutDetail(BaseModel):
     cut: CashCutOut
     orders: list[OrderOut]
+
+
+# Resumen del dueño
+class TopProduct(BaseModel):
+    name: str
+    quantity: int
+
+
+class PaymentTotal(BaseModel):
+    method: PaymentMethod
+    sales_cents: int
+
+
+class HourSales(BaseModel):
+    hour: int
+    sales_cents: int
+
+
+class DaySales(BaseModel):
+    day: date
+    sales_cents: int
+    orders: int
+
+
+class DashboardOut(BaseModel):
+    today: date
+    today_sales_cents: int
+    # Lo vendido el mismo día de la semana pasada, hasta la misma hora.
+    last_week_sales_cents: int
+    today_orders: int
+    # Segundos de "creado" a "listo", en promedio.
+    today_prep_seconds: float | None
+    yesterday_prep_seconds: float | None
+    month_sales_cents: int
+    month_days: int
+    products_count: int
+    unavailable_products: int
+    # Lo de abajo es del mes actual.
+    top_products: list[TopProduct]
+    payments: list[PaymentTotal]
+    hours: list[HourSales]
+    recent_cuts: list[CashCutOut]
+
+
+class DailySalesOut(BaseModel):
+    days: list[DaySales]

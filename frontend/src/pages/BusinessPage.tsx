@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, Navigate, Outlet, useNavigate, useOutletContext, useParams } from 'react-router'
+import { Outlet, useNavigate, useOutletContext, useParams } from 'react-router'
 import { api, ROLE_NAMES, type Business, type Me } from '../api.ts'
-import { ErrorNote, Icon, Loading } from '../ui.tsx'
+import { ErrorNote, Loading } from '../ui.tsx'
 import { AppShell } from './AppShell.tsx'
 import { useRegister } from './RegisterPage.tsx'
 
@@ -96,39 +96,5 @@ function BusinessSwitcher({ me, current }: { me: Me; current: string }) {
         </option>
       ))}
     </select>
-  )
-}
-
-/** Mientras no haya ventas, el Resumen invita a armar el menú. */
-export function BusinessHome() {
-  const business = useBusiness()
-  if (business.role === 'cashier') return <Navigate to="caja" replace />
-  return (
-    <>
-      <h1 className="font-display text-[28px] leading-tight font-bold lg:text-4xl">
-        {business.name}
-      </h1>
-      <section className="flex flex-col items-center gap-4 rounded-card border border-line bg-white p-8 text-center shadow-sm lg:p-12">
-        <span className="grid size-16 place-items-center rounded-full bg-brand-soft text-brand">
-          <Icon name="dashboard" className="size-8" />
-        </span>
-        <div className="max-w-md space-y-1">
-          <h2 className="font-display text-2xl font-semibold text-balance">
-            Aquí verás cómo van tus ventas
-          </h2>
-          <p className="text-sm text-pretty text-muted">
-            Muy pronto este resumen mostrará lo que vendes cada día. Mientras, arma tu menú y
-            empieza a cobrar en la caja.
-          </p>
-        </div>
-        <Link
-          to="menu"
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-dark"
-        >
-          <Icon name="menu" className="size-5" />
-          Ir al menú
-        </Link>
-      </section>
-    </>
   )
 }

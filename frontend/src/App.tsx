@@ -3,12 +3,13 @@ import type { Me } from './api.ts'
 import { AdminHome } from './pages/AdminHome.tsx'
 import { AdminLayout } from './pages/AdminLayout.tsx'
 import { AdminPage } from './pages/AdminPage.tsx'
-import { BusinessHome, BusinessPage } from './pages/BusinessPage.tsx'
+import { BusinessPage } from './pages/BusinessPage.tsx'
 import { CategoriesPage } from './pages/CategoriesPage.tsx'
 import { InvitationPage } from './pages/InvitationPage.tsx'
 import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { CashCutDetailPage, CashCutsPage, CloseRegisterPage } from './pages/CashCutPages.tsx'
+import { DashboardPage } from './pages/DashboardPage.tsx'
 import { OrderPage } from './pages/OrderPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 import { MenuImportPage } from './pages/MenuImportPage.tsx'
@@ -48,7 +49,7 @@ function SignedIn() {
         </Route>
       )}
       <Route path="negocios/:businessId" element={<BusinessPage me={me} />}>
-        <Route index element={<BusinessHome />} />
+        <Route index element={<DashboardPage me={me} />} />
         <Route path="caja" element={<RegisterPage />} />
         <Route path="caja/nuevo" element={<OrderPage />} />
         <Route path="caja/cerrar" element={<CloseRegisterPage />} />
