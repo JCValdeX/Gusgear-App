@@ -8,6 +8,7 @@ import { CategoriesPage } from './pages/CategoriesPage.tsx'
 import { InvitationPage } from './pages/InvitationPage.tsx'
 import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { MenuImportPage } from './pages/MenuImportPage.tsx'
 import { MenuPage } from './pages/MenuPage.tsx'
 import { ProductPage } from './pages/ProductPage.tsx'
 import { SettingsSection } from './pages/SettingsPage.tsx'
@@ -48,6 +49,7 @@ function SignedIn() {
         <Route path="menu" element={<MenuPage />} />
         <Route path="menu/nuevo" element={<ProductPage />} />
         <Route path="menu/categorias" element={<CategoriesPage />} />
+        <Route path="menu/subir" element={<MenuImportPage />} />
         <Route path="menu/:productId" element={<ProductPage />} />
         <Route path="ajustes" element={<SettingsSection me={me} />} />
         <Route path="equipo" element={<Navigate to="../ajustes" relative="path" replace />} />

@@ -194,3 +194,27 @@ class ProductOut(Output):
     category_id: uuid.UUID | None
     is_available: bool
     photo_id: uuid.UUID | None
+
+
+# Subir menú con foto o PDF
+class DetectedProduct(BaseModel):
+    name: str
+    category: str
+    # None cuando el precio no se leyó bien.
+    price_cents: int | None
+    description: str
+
+
+class ImportProduct(Input):
+    name: Name
+    category: CategoryName | None = None
+    price_cents: Annotated[int, Field(ge=0, le=100_000_000)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class MenuImportIn(Input):
+    products: Annotated[list[ImportProduct], Field(min_length=1, max_length=300)]
+
+
+class MenuImportOut(BaseModel):
+    created: int

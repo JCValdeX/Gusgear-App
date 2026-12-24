@@ -292,7 +292,7 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
 }
 
 /** "25", "25.5", "$1,250.00" → centavos. */
-function parsePrice(text: string): number | null {
+export function parsePrice(text: string): number | null {
   const clean = text.replace(/[$,\s]/g, '')
   if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null
   return Math.round(Number(clean) * 100)
@@ -309,12 +309,12 @@ function usePreview(photo: Blob | null | undefined) {
   return url
 }
 
-/** Las fotos del celular pesan varios MB: se achican a 1200 px antes de subirlas. */
-async function shrinkPhoto(file: File): Promise<Blob> {
+/** Las fotos del celular pesan varios MB: se achican antes de subirlas. */
+export async function shrinkPhoto(file: File, maxSide = 1200): Promise<Blob> {
   const image = await createImageBitmap(file).catch(() => {
     throw new Error('No pudimos abrir esa foto. Prueba con otra en JPG o PNG.')
   })
-  const scale = Math.min(1, 1200 / Math.max(image.width, image.height))
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(image.width * scale)
   canvas.height = Math.round(image.height * scale)
