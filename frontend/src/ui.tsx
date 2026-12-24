@@ -83,8 +83,104 @@ export function ErrorNote({ error }: { error: Error | null }) {
   )
 }
 
-export function Loading() {
-  return <p className="p-6 text-center text-stone-600">Cargando…</p>
+/** Bloque gris con brillo que ocupa el lugar de algo que está cargando. */
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`skeleton rounded-xl ${className}`} />
+}
+
+function SkeletonCard({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`space-y-3 rounded-card border border-line bg-white p-5 shadow-sm ${className}`}>
+      {children}
+    </div>
+  )
+}
+
+const SKELETONS = {
+  // Resumen: saludo, 6 tarjetas, gráfica y dos paneles.
+  dashboard: (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-4 w-44" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <SkeletonCard key={i}>
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-4 w-40" />
+          </SkeletonCard>
+        ))}
+      </div>
+      <SkeletonCard>
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-48 w-full" />
+      </SkeletonCard>
+    </div>
+  ),
+  // Tarjetas en cuadrícula: pedidos de la caja o productos del menú.
+  cards: (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: 6 }, (_, i) => (
+        <SkeletonCard key={i}>
+          <div className="flex justify-between gap-3">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-6 w-16 rounded-full" />
+          </div>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-11 w-full" />
+        </SkeletonCard>
+      ))}
+    </div>
+  ),
+  // Lista de filas: equipo, cortes, reportes, negocios.
+  list: (
+    <SkeletonCard className="space-y-0 divide-y divide-line">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
+          <Skeleton className="size-11 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+          <Skeleton className="h-9 w-20" />
+        </div>
+      ))}
+    </SkeletonCard>
+  ),
+  // Formulario: un producto, un corte.
+  form: (
+    <SkeletonCard className="mx-auto max-w-xl space-y-5">
+      <Skeleton className="h-8 w-48" />
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ))}
+      <Skeleton className="h-12 w-full" />
+    </SkeletonCard>
+  ),
+}
+
+/**
+ * Lo que se ve mientras algo carga: un esqueleto con la forma de la pantalla.
+ * Aparece solo si la carga tarda más de 200 ms, para no parpadear cuando es rápida.
+ */
+export function Loading({ shape = 'list' }: { shape?: keyof typeof SKELETONS }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setShow(true), 200)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <div role="status" aria-busy="true" className={show ? 'animate-enter' : ''}>
+      <span className="sr-only">Cargando…</span>
+      {show && SKELETONS[shape]}
+    </div>
+  )
 }
 
 /** Pantalla centrada para entrar a la app. */

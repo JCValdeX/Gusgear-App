@@ -9,7 +9,7 @@ import {
   type Me,
   type PaymentMethod,
 } from '../api.ts'
-import { ErrorNote, formatMoney, Loading } from '../ui.tsx'
+import { ErrorNote, formatMoney, Loading, Skeleton } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { formatDay } from './CashCutPages.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
@@ -72,7 +72,7 @@ export function DashboardPage({ me }: { me: Me }) {
 
   if (business.role === 'cashier') return <Navigate to="caja" replace />
   if (dashboard.error) return <ErrorNote error={dashboard.error} />
-  if (!dashboard.data) return <Loading />
+  if (!dashboard.data) return <Loading shape="dashboard" />
   const data = dashboard.data
   const money = (cents: number) => formatMoney(cents, business.currency)
   const today = dayDate(data.today)
@@ -161,7 +161,7 @@ export function DashboardPage({ me }: { me: Me }) {
                   </div>
                   <div className="h-2.5 rounded-full bg-sand">
                     <div
-                      className="h-full rounded-full bg-brand"
+                      className="animate-grow-x h-full rounded-full bg-brand"
                       style={{
                         width: `${(product.quantity / data.top_products[0]!.quantity) * 100}%`,
                       }}
@@ -322,10 +322,13 @@ function BarChart({
             className="group relative flex h-full min-w-0 flex-1 items-end justify-center focus-visible:outline-none"
           >
             <span
-              className={`block w-full max-w-6 rounded-t-[4px] ${
+              style={{
+                height: bar.value ? `${Math.max((bar.value / max) * 100, 2)}%` : '0',
+                animationDelay: `${Math.min(index * 15, 450)}ms`,
+              }}
+              className={`animate-grow-y block w-full max-w-6 rounded-t-[4px] ${
                 bar.highlight ? 'bg-leaf' : 'bg-brand'
               } ${active === index ? 'opacity-80' : ''} group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-leaf`}
-              style={{ height: bar.value ? `${Math.max((bar.value / max) * 100, 2)}%` : '0' }}
             />
           </button>
         ))}
@@ -411,7 +414,7 @@ function DailyChart({ business, today }: { business: Business; today: string }) 
       {daily.error ? (
         <ErrorNote error={daily.error} />
       ) : !daily.data ? (
-        <Loading />
+        <Skeleton className="h-48 w-full" />
       ) : total === 0 ? (
         <Empty />
       ) : (
@@ -496,7 +499,7 @@ function Payments({
   return (
     <div className="space-y-4">
       {/* Barra apilada: 2 px de separación entre formas de pago. */}
-      <div className="flex h-3 gap-0.5" aria-hidden="true">
+      <div className="animate-grow-x flex h-3 gap-0.5" aria-hidden="true">
         {payments.map((p) => (
           <div
             key={p.method}

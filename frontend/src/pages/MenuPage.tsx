@@ -41,7 +41,7 @@ export function MenuPage() {
   const [search, setSearch] = useState('')
 
   if (error) return <ErrorNote error={error} />
-  if (!products.data || !categories.data) return <Loading />
+  if (!products.data || !categories.data) return <Loading shape="cards" />
 
   const all = products.data
   const categoryName = new Map(categories.data.map((c) => [c.id, c.name]))

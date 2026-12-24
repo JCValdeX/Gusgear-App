@@ -143,7 +143,7 @@ export function TeamSection({ me }: { me: Me }) {
 
   const loadError = members.error ?? invitations.error
   if (loadError) return <ErrorNote error={loadError} />
-  if (!members.data || !invitations.data) return <Loading />
+  if (!members.data || !invitations.data) return <Loading shape="list" />
   const pending = invitations.data.length
   return (
     <>

@@ -39,7 +39,7 @@ export function InvitationPage() {
       </Welcome>
     )
   }
-  if (!preview.data) return <Loading />
+  if (!preview.data) return <Loading shape="form" />
 
   const { business_name, email, name, role, has_account } = preview.data
   return (

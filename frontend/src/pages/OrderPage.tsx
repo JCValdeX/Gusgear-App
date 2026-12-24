@@ -29,7 +29,7 @@ export function OrderPage() {
   const failure = error ?? register.error ?? orders.error
   if (failure) return <ErrorNote error={failure} />
   if (!register.data || !products.data || !categories.data || (orderId && !orders.data)) {
-    return <Loading />
+    return <Loading shape="cards" />
   }
   if (!register.data.session) {
     return (

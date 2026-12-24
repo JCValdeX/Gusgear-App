@@ -32,7 +32,7 @@ export function CategoriesPage() {
   })
 
   if (error) return <ErrorNote error={error} />
-  if (!products.data || !categories.data) return <Loading />
+  if (!products.data || !categories.data) return <Loading shape="list" />
   const list = categories.data
   const counts = new Map<string, number>()
   for (const product of products.data) {

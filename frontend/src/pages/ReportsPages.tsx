@@ -220,7 +220,7 @@ export function AdminReportsPage() {
       {reports.error ? (
         <ErrorNote error={reports.error} />
       ) : !reports.data ? (
-        <Loading />
+        <Loading shape="list" />
       ) : reports.data.length === 0 ? (
         <p className="rounded-card border border-line bg-white p-8 text-center text-muted">
           {state === 'open' ? 'No hay reportes por atender. ¡Todo en orden!' : 'Aún no hay reportes resueltos.'}

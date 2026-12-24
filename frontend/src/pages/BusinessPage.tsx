@@ -24,7 +24,7 @@ export function BusinessPage({ me }: { me: Me }) {
   if (!business) {
     return (
       <AppShell me={me} roleLabel="" sections={[]}>
-        {error ? <ErrorNote error={error} /> : <Loading />}
+        {error ? <ErrorNote error={error} /> : <Loading shape="dashboard" />}
       </AppShell>
     )
   }

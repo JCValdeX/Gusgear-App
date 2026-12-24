@@ -89,7 +89,7 @@ export function RegisterPage() {
   const register = useRegister(business.id)
 
   if (register.error) return <ErrorNote error={register.error} />
-  if (!register.data) return <Loading />
+  if (!register.data) return <Loading shape="cards" />
   if (!register.data.session) return <OpenRegister register={register.data} />
   return <OrdersList register={register.data} />
 }
@@ -247,6 +247,7 @@ function OrdersList({ register }: { register: Register }) {
             }`}
           >
             {tab.label}
+            {orders.data && (
             <span
               className={`grid min-w-6 place-items-center rounded-full px-1.5 text-xs tabular-nums ${
                 filter === tab.id ? 'bg-white text-brand' : 'bg-sand text-muted'
@@ -254,12 +255,13 @@ function OrdersList({ register }: { register: Register }) {
             >
               {tab.count}
             </span>
+            )}
           </button>
         ))}
       </div>
 
       {!orders.data ? (
-        <Loading />
+        <Loading shape="cards" />
       ) : shown.length === 0 ? (
         <section className="rounded-card border border-dashed border-line bg-white p-8 text-center text-muted">
           {all.length === 0 ? 'Todavía no hay pedidos. Toca "Nuevo pedido" para empezar.' : 'No hay pedidos aquí.'}
@@ -324,7 +326,7 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
 
   return (
     <li
-      className={`flex flex-col gap-3 rounded-card border bg-white p-5 shadow-sm ${
+      className={`animate-enter flex flex-col gap-3 rounded-card border bg-white p-5 shadow-sm ${
         isOpen ? 'border-leaf/60' : 'border-line'
       } ${order.status === 'cancelled' ? 'opacity-70' : ''}`}
     >
@@ -380,15 +382,15 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
       </div>
 
       {onCharge && isOpen && !order.paid_at && (
-        <div className="flex flex-wrap gap-2">
-          <Link to={order.id} className={`${SECONDARY_LINK} px-3`} aria-label="Editar pedido">
+        <div className="flex gap-2">
+          <Link to={order.id} className={`${SECONDARY_LINK} shrink-0 px-2.5`} aria-label="Editar pedido">
             <Icon name="edit" className="size-5" />
           </Link>
-          {!readyAt && readyButton('px-3', 'Listo')}
+          {!readyAt && readyButton('shrink-0 px-2.5', 'Listo')}
           {/* Junto a "Listo" no cabe el texto largo en un renglón. */}
           <button
             type="button"
-            className={`${PRIMARY_LINK} flex-1 px-3 whitespace-nowrap`}
+            className={`${PRIMARY_LINK} min-w-0 flex-1 px-3 whitespace-nowrap`}
             onClick={onCharge}
           >
             {readyAt ? 'Cobrar y cerrar' : 'Cobrar'}

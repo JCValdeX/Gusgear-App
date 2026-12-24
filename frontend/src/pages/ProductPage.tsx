@@ -24,7 +24,7 @@ export function ProductPage() {
   const { products, categories, error } = useMenu(business)
 
   if (error) return <ErrorNote error={error} />
-  if (!products.data || !categories.data) return <Loading />
+  if (!products.data || !categories.data) return <Loading shape="form" />
   const product = productId ? products.data.find((p) => p.id === productId) : undefined
   if (productId && !product) {
     return (

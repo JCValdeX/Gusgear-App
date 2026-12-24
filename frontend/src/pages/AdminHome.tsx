@@ -42,7 +42,7 @@ export function AdminHome({ me }: { me: Me }) {
         )}
       </header>
       <ErrorNote error={businesses.error} />
-      {businesses.isPending && <Loading />}
+      {businesses.isPending && <Loading shape="dashboard" />}
       {businesses.data && <Summary businesses={businesses.data} />}
     </>
   )

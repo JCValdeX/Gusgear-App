@@ -97,7 +97,7 @@ export function CloseRegisterPage() {
       </section>
     )
   }
-  if (!summary.data) return <Loading />
+  if (!summary.data) return <Loading shape="form" />
   const data = summary.data
   const countedCents = counted.trim() === '' ? null : parsePrice(counted)
   const difference = countedCents === null ? null : countedCents - data.expected_cash_cents
@@ -291,7 +291,7 @@ export function CashCutsPage() {
       {cuts.error ? (
         <ErrorNote error={cuts.error} />
       ) : !cuts.data ? (
-        <Loading />
+        <Loading shape="list" />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -378,7 +378,7 @@ export function CashCutDetailPage() {
   })
 
   if (detail.error) return <ErrorNote error={detail.error} />
-  if (!detail.data) return <Loading />
+  if (!detail.data) return <Loading shape="cards" />
   const { cut, orders } = detail.data
   const cancelled = orders.filter((o) => o.status === 'cancelled')
   const shown =
