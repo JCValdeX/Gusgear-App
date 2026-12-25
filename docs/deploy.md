@@ -40,7 +40,7 @@ fly auth login
 En `fly.toml`, cambia `PUBLIC_URL` por la dirección real, por ejemplo:
 
 ```toml
-PUBLIC_URL = "https://gusgear.asquel.com"
+PUBLIC_URL = "https://gusgear.asquel.com.mx"
 ```
 
 Tiene que ser exacta (con `https://` y sin `/` al final): el servidor rechaza cambios que vengan
@@ -91,7 +91,7 @@ Revisa que responda: `fly open` o abre `https://gusgear.fly.dev` (con el nombre 
 ## 6. Tu dominio
 
 ```bash
-fly certs add gusgear.asquel.com
+fly certs add gusgear.asquel.com.mx
 ```
 
 Fly te dice qué registro crear. En Cloudflare → tu dominio → **DNS** → **Add record**:
@@ -102,7 +102,7 @@ Fly te dice qué registro crear. En Cloudflare → tu dominio → **DNS** → **
 
 La nube debe quedar **gris**: así Fly saca el certificado HTTPS y ve la dirección real de cada
 persona (el límite de intentos de contraseña la usa). Revisa con `fly certs show
-gusgear.asquel.com` hasta que diga que el certificado está listo.
+gusgear.asquel.com.mx` hasta que diga que el certificado está listo.
 
 ## 7. Tu cuenta de administrador
 

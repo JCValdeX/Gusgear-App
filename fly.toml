@@ -12,7 +12,7 @@ primary_region = "iad"     # Virginia: junto a la base de datos de Neon (AWS US 
   release_command = "alembic upgrade head"
 
 [env]
-  PUBLIC_URL = "https://gusgear.TU-DOMINIO"
+  PUBLIC_URL = "https://gusgear.asquel.com.mx"
   COOKIE_SECURE = "true"
   MENU_AI = "gemini"
   # Fly pone aquí la dirección real de quien se conecta.
