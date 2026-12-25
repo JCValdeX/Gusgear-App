@@ -78,6 +78,25 @@ class UserSession(Base):
     user: Mapped[User] = relationship()
 
 
+class PasswordReset(Base):
+    """Código por correo para poner una contraseña nueva. Uno por persona; se borra al usarlo.
+
+    Los contadores valen por una hora desde el primer código (window_started_at): pasada la
+    hora, vuelven a cero."""
+
+    __tablename__ = "password_resets"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Solo se guarda su hash, como las sesiones.
+    code_hash: Mapped[str] = mapped_column(String(64))
+    code_expires_at: Mapped[datetime]
+    window_started_at: Mapped[datetime]
+    codes_sent: Mapped[int] = mapped_column(server_default="0")
+    code_failures: Mapped[int] = mapped_column(server_default="0")
+
+
 class Business(Base):
     __tablename__ = "businesses"
 

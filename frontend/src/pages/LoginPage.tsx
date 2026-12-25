@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api, ApiError, type Me } from '../api.ts'
 import { switchSession } from '../session.ts'
 import { Button, Input, Logo } from '../ui.tsx'
@@ -7,6 +8,8 @@ import { Button, Input, Logo } from '../ui.tsx'
 export function LoginPage() {
   const queryClient = useQueryClient()
   const [showPassword, setShowPassword] = useState(false)
+  // Para llevarlo ya escrito a "¿Olvidaste tu contraseña?".
+  const [email, setEmail] = useState('')
   const login = useMutation({
     mutationFn: (form: FormData) =>
       api<Me>('POST', '/auth/login', {
@@ -55,6 +58,7 @@ export function LoginPage() {
             required
             readOnly={busy}
             aria-invalid={wrongPassword || undefined}
+            onInput={(event) => setEmail(event.currentTarget.value.trim())}
           />
           <Input
             label="Contraseña"
@@ -77,6 +81,13 @@ export function LoginPage() {
               </button>
             }
           />
+          <Link
+            to="/recuperar"
+            state={{ email }}
+            className="-mt-2 flex min-h-11 w-fit items-center text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
           <Button
             type="submit"
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold"
