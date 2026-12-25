@@ -9,7 +9,7 @@ import {
   type Me,
   type PaymentMethod,
 } from '../api.ts'
-import { ErrorNote, Loading, Skeleton, SlidingPill, formatMoney } from '../ui.tsx'
+import { ErrorNote, Loading, MonthToggle, Skeleton, formatMoney } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { formatDay } from './CashCutPages.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
@@ -81,7 +81,8 @@ export function DashboardPage({ me }: { me: Me }) {
   const vsLastWeek =
     data.last_week_sales_cents > 0
       ? `${data.today_sales_cents >= data.last_week_sales_cents ? '+' : ''}${Math.round(
-          ((data.today_sales_cents - data.last_week_sales_cents) / data.last_week_sales_cents) * 100,
+          ((data.today_sales_cents - data.last_week_sales_cents) / data.last_week_sales_cents) *
+            100,
         )}% que el ${weekday} pasado`
       : `Sin ventas el ${weekday} pasado a esta hora`
   const prepChange =
@@ -120,7 +121,9 @@ export function DashboardPage({ me }: { me: Me }) {
         <Stat label="Pedidos hoy" value={String(data.today_orders)} note="Cobrados" />
         <Stat
           label="Ticket promedio"
-          value={data.today_orders ? money(Math.round(data.today_sales_cents / data.today_orders)) : '—'}
+          value={
+            data.today_orders ? money(Math.round(data.today_sales_cents / data.today_orders)) : '—'
+          }
           note="Por pedido, hoy"
         />
         <Stat
@@ -205,7 +208,9 @@ export function DashboardPage({ me }: { me: Me }) {
                     className="flex items-center justify-between gap-3 rounded-lg py-3 hover:bg-sand/60"
                   >
                     <span>
-                      <span className="block font-medium">{formatDay(cut.opened_at, business)}</span>
+                      <span className="block font-medium">
+                        {formatDay(cut.opened_at, business)}
+                      </span>
                       <span className="block text-sm text-muted">
                         Total vendido: {money(cut.total_sales_cents)}
                       </span>
@@ -213,9 +218,13 @@ export function DashboardPage({ me }: { me: Me }) {
                     {cut.difference_cents === 0 ? (
                       <Pill className="bg-brand-soft text-brand">Cuadró</Pill>
                     ) : cut.difference_cents < 0 ? (
-                      <Pill className="bg-red-50 text-red-800">Faltaron {money(-cut.difference_cents)}</Pill>
+                      <Pill className="bg-red-50 text-red-800">
+                        Faltaron {money(-cut.difference_cents)}
+                      </Pill>
                     ) : (
-                      <Pill className="bg-amber-50 text-amber-900">Sobraron {money(cut.difference_cents)}</Pill>
+                      <Pill className="bg-amber-50 text-amber-900">
+                        Sobraron {money(cut.difference_cents)}
+                      </Pill>
                     )}
                   </Link>
                 </li>
@@ -235,7 +244,9 @@ function RegisterStatus({ business }: { business: Business }) {
     <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-white p-3 pl-4 shadow-sm">
       <span className="flex items-center gap-2 text-sm">
         <span className={`size-2.5 rounded-full ${session ? 'bg-leaf' : 'bg-muted'}`} />
-        {session ? `Caja abierta desde las ${formatTime(session.opened_at, business)}` : 'Caja cerrada'}
+        {session
+          ? `Caja abierta desde las ${formatTime(session.opened_at, business)}`
+          : 'Caja cerrada'}
       </span>
       <Link to="caja" className={`${PRIMARY_LINK} min-h-11 px-5`}>
         {session ? 'Ir a la caja' : 'Abrir caja'}
@@ -373,7 +384,8 @@ function DailyChart({ business, today }: { business: Business; today: string }) 
   const money = (cents: number) => formatMoney(cents, business.currency)
   const daily = useQuery({
     queryKey: [...businessKey(business.id), 'dashboard', 'daily', month],
-    queryFn: () => api<DailySales>('GET', `/businesses/${business.id}/dashboard/daily?month=${month}`),
+    queryFn: () =>
+      api<DailySales>('GET', `/businesses/${business.id}/dashboard/daily?month=${month}`),
   })
 
   const short = (day: string) =>
@@ -393,24 +405,7 @@ function DailyChart({ business, today }: { business: Business; today: string }) 
           ? `Hoy, ${short(today)}: ${money(todayRow.sales_cents)} · Pasa el mouse o toca una barra para ver el detalle`
           : `Total: ${money(total)} · Pasa el mouse o toca una barra para ver el detalle`
       }
-      action={
-        <div className="relative flex rounded-xl border border-line bg-sand p-1" role="group" aria-label="Mes">
-          <SlidingPill value={monthsAgo} className="rounded-lg bg-white shadow-sm" />
-          {['Este mes', 'Mes pasado'].map((label, index) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={monthsAgo === index}
-              onClick={() => setMonthsAgo(index)}
-              className={`relative min-h-11 rounded-lg px-4 text-sm font-medium ${
-                monthsAgo === index ? 'text-ink' : 'text-muted hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      }
+      action={<MonthToggle monthsAgo={monthsAgo} onChange={setMonthsAgo} />}
     >
       {daily.error ? (
         <ErrorNote error={daily.error} />
@@ -505,7 +500,10 @@ function Payments({
           <div
             key={p.method}
             className="h-full rounded-full"
-            style={{ width: `${(p.sales_cents / total) * 100}%`, background: PAYMENT_COLORS[p.method] }}
+            style={{
+              width: `${(p.sales_cents / total) * 100}%`,
+              background: PAYMENT_COLORS[p.method],
+            }}
           />
         ))}
       </div>

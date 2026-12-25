@@ -1,4 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import type { CreatedInvitation } from './api.ts'
 
 const FIELD =
@@ -90,7 +98,9 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 function SkeletonCard({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`space-y-3 rounded-card border border-line bg-white p-5 shadow-sm ${className}`}>
+    <div
+      className={`space-y-3 rounded-card border border-line bg-white p-5 shadow-sm ${className}`}
+    >
       {children}
     </div>
   )
@@ -262,7 +272,9 @@ const ICONS = {
   add: <path d="M12 5v14M5 12h14" />,
   check: <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12.5l2.7 2.5L16 9.5" />,
   done: <path d="m5 12.5 4.5 4.5L19 7" />,
-  register: <path d="M4 20h16M5 20l1-8h12l1 8M8 12V8h8v4M7 4h10v4H7zM9 16h.01M12 16h.01M15 16h.01" />,
+  register: (
+    <path d="M4 20h16M5 20l1-8h12l1 8M8 12V8h8v4M7 4h10v4H7zM9 16h.01M12 16h.01M15 16h.01" />
+  ),
   menu: (
     <path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7" />
   ),
@@ -463,7 +475,7 @@ export function afterDialogExit(done: () => void) {
  * Se pone dentro del contenedor (que debe ser `relative`); busca la opción marcada con
  * aria-selected o aria-pressed y se mueve hasta ella. `value` es la opción elegida.
  */
-export function SlidingPill({ value, className }: { value: unknown; className: string }) {
+function SlidingPill({ value, className }: { value: unknown; className: string }) {
   const pill = useRef<HTMLSpanElement>(null)
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   // La primera vez aparece en su lugar; desde ahí se desliza.
@@ -473,7 +485,9 @@ export function SlidingPill({ value, className }: { value: unknown; className: s
     const parent = pill.current?.parentElement
     if (!parent) return
     const measure = () => {
-      const chosen = parent.querySelector<HTMLElement>('[aria-selected="true"], [aria-pressed="true"]')
+      const chosen = parent.querySelector<HTMLElement>(
+        '[aria-selected="true"], [aria-pressed="true"]',
+      )
       setBox(
         chosen && {
           x: chosen.offsetLeft,
@@ -500,7 +514,90 @@ export function SlidingPill({ value, className }: { value: unknown; className: s
       ref={pill}
       aria-hidden="true"
       className={`absolute top-0 left-0 ${ready ? 'pill' : ''} ${box ? '' : 'hidden'} ${className}`}
-      style={box ? { transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h } : undefined}
+      style={
+        box
+          ? { transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }
+          : undefined
+      }
     />
+  )
+}
+
+/** Pestañas para filtrar una lista, con cuántos hay en cada una. */
+export function FilterTabs<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+  showCounts = true,
+}: {
+  label: string
+  tabs: { id: T; label: string; count: number }[]
+  value: T
+  onChange: (id: T) => void
+  /** Falso mientras cargan, para no mostrar ceros que no son ciertos. */
+  showCounts?: boolean
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="relative flex flex-wrap gap-2">
+      <SlidingPill value={value} className="rounded-full bg-brand" />
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={value === tab.id}
+          onClick={() => onChange(tab.id)}
+          className={`relative flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium ${
+            value === tab.id
+              ? 'border-transparent text-white'
+              : 'border-line bg-white hover:bg-sand'
+          }`}
+        >
+          {tab.label}
+          {showCounts && (
+            <span
+              className={`grid min-w-6 place-items-center rounded-full px-1.5 text-xs tabular-nums ${
+                value === tab.id ? 'bg-white text-brand' : 'bg-sand text-muted'
+              }`}
+            >
+              {tab.count}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Selector "Este mes / Mes pasado". `monthsAgo` es 0 o 1. */
+export function MonthToggle({
+  monthsAgo,
+  onChange,
+}: {
+  monthsAgo: number
+  onChange: (monthsAgo: number) => void
+}) {
+  return (
+    <div
+      className="relative flex rounded-xl border border-line bg-sand p-1"
+      role="group"
+      aria-label="Mes"
+    >
+      <SlidingPill value={monthsAgo} className="rounded-lg bg-white shadow-sm" />
+      {['Este mes', 'Mes pasado'].map((label, index) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={monthsAgo === index}
+          onClick={() => onChange(index)}
+          className={`relative min-h-11 rounded-lg px-4 text-sm font-medium ${
+            monthsAgo === index ? 'text-ink' : 'text-muted hover:text-ink'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
