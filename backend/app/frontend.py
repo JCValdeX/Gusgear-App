@@ -27,8 +27,14 @@ def serve_frontend(app: FastAPI, folder: Path) -> None:
     def page(path: str) -> FileResponse:
         if path == "api" or path.startswith("api/"):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No encontrado")
-        file = (folder / path).resolve()
-        if path and file.is_file() and file.is_relative_to(folder):
+        try:
+            file = (folder / path).resolve()
+            found = bool(path) and file.is_file() and file.is_relative_to(folder)
+        except (OSError, ValueError):
+            # Robots de internet mandan rutas absurdas (nombres larguísimos, bytes nulos):
+            # no son un archivo, son la pantalla de la app, como cualquier otra ruta.
+            found = False
+        if found:
             return FileResponse(file)  # íconos y otros archivos de la carpeta public
         # Cualquier otra ruta (/negocios/..., /invitacion) es una pantalla de la app.
         # Sin guardar en el navegador: así cada visita ve la versión más nueva.
