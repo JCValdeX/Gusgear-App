@@ -25,6 +25,22 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from_name: str = "Gusgear"
+    # Producción: carpeta con la página ya compilada; el servidor la entrega junto con la API.
+    # Vacío en tu computadora, donde la página la sirve Vite.
+    frontend_dir: str = ""
+    # Encabezado donde el intermediario (Fly, Cloudflare) pone la dirección real de quien se
+    # conecta: "fly-client-ip" o "cf-connecting-ip". Vacío: se usa la conexión directa.
+    # Solo se confía en él si la app NO es accesible sin pasar por ese intermediario.
+    client_ip_header: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg(cls, value: str) -> str:
+        """Neon y otros dan "postgresql://...": se indica el controlador que usa la app."""
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value.removeprefix(prefix)
+        return value
 
     @field_validator("public_url")
     @classmethod

@@ -1,0 +1,39 @@
+# Producción en Fly.io. Guía completa: docs/deploy.md
+# Las claves (base de datos, Gmail, Gemini) NO van aquí: se ponen con `fly secrets import` (docs/deploy.md, paso 4).
+
+app = "gusgear"            # el nombre se elige al crear la app; cámbialo si está ocupado
+primary_region = "iad"     # Virginia: junto a la base de datos de Neon (AWS US East 1)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  # Antes de que entre la versión nueva: pone las tablas al día.
+  release_command = "alembic upgrade head"
+
+[env]
+  PUBLIC_URL = "https://gusgear.asquel.com.mx"
+  COOKIE_SECURE = "true"
+  MENU_AI = "gemini"
+  # Fly pone aquí la dirección real de quien se conecta.
+  CLIENT_IP_HEADER = "fly-client-ip"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # Una caja no puede tardar en despertar: la máquina se queda prendida.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  # ~US$2.19 al mes: dentro de los US$5 gratis del plan Free.
+  size = "shared-cpu-1x"
+  memory = "256mb"

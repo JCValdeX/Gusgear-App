@@ -1,7 +1,10 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.frontend import serve_frontend
 from app.routers import admin, auth, businesses, dashboard, menu, register, reports
 
 app = FastAPI(
@@ -34,3 +37,8 @@ app.include_router(admin.router)
 @app.get("/api/health", include_in_schema=False)
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# Al final: lo que no es de la API es una pantalla de la página.
+if settings.frontend_dir:
+    serve_frontend(app, Path(settings.frontend_dir))
