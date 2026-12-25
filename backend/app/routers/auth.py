@@ -3,23 +3,27 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Cookie, HTTPException, Request, Response, status
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app import mailer
 from app.config import settings
 from app.db import Db
 from app.deps import SESSION_COOKIE, CurrentUser
 from app.mailer import send_invitation_code
-from app.models import Invitation, Membership, User, UserSession
+from app.models import Invitation, Membership, PasswordReset, User, UserSession
 from app.schemas import (
     AcceptInvitationIn,
+    ForgotPasswordIn,
     InvitationPreview,
     InvitationTokenIn,
     LoginIn,
     MeOut,
     MyBusiness,
+    ResetPasswordIn,
 )
 from app.security import (
     account_limiter,
@@ -27,6 +31,7 @@ from app.security import (
     hash_token,
     login_limiter,
     new_token,
+    password_reset_limiter,
     verify_password,
 )
 
@@ -40,6 +45,8 @@ CODE_MINUTES = 15
 CODE_RESEND_SECONDS = 60
 MAX_CODES_SENT = 5
 MAX_CODE_FAILURES = 10
+# Olvidé mi contraseña: los mismos límites, por persona y por hora.
+RESET_WINDOW = timedelta(hours=1)
 
 
 def client_ip(request: Request) -> str:
@@ -225,11 +232,7 @@ def accept_invitation(
     else:
         if data.name is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Escribe tu nombre")
-        if len(data.password) < MIN_PASSWORD_LENGTH:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT,
-                f"La contraseña necesita al menos {MIN_PASSWORD_LENGTH} caracteres",
-            )
+        check_new_password(data.password)
         check_code(db, invitation, data.code)
         user = User(
             email=invitation.email, name=data.name, password_hash=hash_password(data.password)
@@ -248,4 +251,106 @@ def accept_invitation(
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Esa cuenta se acaba de crear. Vuelve a abrir la invitación"
         ) from error
+    return describe_user(db, user)
+
+
+def check_new_password(password: str) -> None:
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"La contraseña necesita al menos {MIN_PASSWORD_LENGTH} caracteres",
+        )
+
+
+def reset_code_hash(user_id: object, code: str) -> str:
+    return hash_token(f"reset:{user_id}:{code}")
+
+
+@router.post("/auth/forgot-password", status_code=status.HTTP_204_NO_CONTENT)
+def forgot_password(
+    data: ForgotPasswordIn, request: Request, background: BackgroundTasks, db: Db
+) -> None:
+    """Manda un código al correo para poner una contraseña nueva.
+
+    Contesta igual exista o no la cuenta, y el correo sale después de contestar: así nadie
+    puede averiguar qué correos tienen cuenta en Gusgear."""
+    if not password_reset_limiter.hit(client_ip(request)):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Pediste muchos códigos. Espera 15 minutos y vuelve a probar",
+        )
+    user = db.scalar(select(User).where(User.email == data.email))
+    if user is None:
+        return
+    now = datetime.now(UTC)
+    # Crea su renglón si no existe, y lo aparta: dos pedidos al mismo tiempo van en fila.
+    db.execute(
+        insert(PasswordReset)
+        .values(user_id=user.id, code_hash="", code_expires_at=now, window_started_at=now)
+        .on_conflict_do_nothing()
+    )
+    reset = db.scalar(
+        select(PasswordReset).where(PasswordReset.user_id == user.id).with_for_update()
+    )
+    if now - reset.window_started_at >= RESET_WINDOW:
+        reset.window_started_at = now
+        reset.codes_sent = 0
+        reset.code_failures = 0
+    last_sent = reset.code_expires_at - timedelta(minutes=CODE_MINUTES)
+    too_soon = reset.codes_sent and now - last_sent < timedelta(seconds=CODE_RESEND_SECONDS)
+    if reset.codes_sent >= MAX_CODES_SENT or too_soon:
+        # Sin avisar: el aviso revelaría que la cuenta existe. La pantalla ya espera un minuto
+        # entre códigos.
+        db.commit()
+        return
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    reset.code_hash = reset_code_hash(user.id, code)
+    reset.code_expires_at = now + timedelta(minutes=CODE_MINUTES)
+    reset.codes_sent += 1
+    db.commit()
+    background.add_task(mailer.send_password_code, user.email, user.name, code, CODE_MINUTES)
+
+
+@router.post("/auth/reset-password")
+def reset_password(
+    data: ResetPasswordIn,
+    request: Request,
+    response: Response,
+    background: BackgroundTasks,
+    db: Db,
+) -> MeOut:
+    """Pone la contraseña nueva si el código es correcto, cierra las demás sesiones y entra."""
+    check_new_password(data.password)
+    wrong = HTTPException(
+        status.HTTP_422_UNPROCESSABLE_CONTENT, "El código no es correcto o ya venció. Pide otro"
+    )
+    user = db.scalar(select(User).where(User.email == data.email))
+    reset = user and db.scalar(
+        select(PasswordReset).where(PasswordReset.user_id == user.id).with_for_update()
+    )
+    if not reset or not reset.code_hash:
+        raise wrong
+    now = datetime.now(UTC)
+    if reset.code_failures >= MAX_CODE_FAILURES and now - reset.window_started_at < RESET_WINDOW:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Demasiados códigos equivocados. Espera una hora y pide uno nuevo",
+        )
+    if reset.code_expires_at <= now:
+        raise wrong
+    if not hmac.compare_digest(reset_code_hash(user.id, data.code), reset.code_hash):
+        reset.code_failures += 1
+        db.commit()
+        raise wrong
+
+    user.password_hash = hash_password(data.password)
+    db.delete(reset)
+    # Quien tenía la contraseña vieja (o una sesión robada) queda fuera.
+    db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    start_session(db, response, user)
+    db.commit()
+    # Ya probó que el correo es suyo: los intentos fallidos de antes dejan de contar.
+    login_limiter.reset(f"{client_ip(request)}|{user.email}")
+    account_limiter.reset(user.email)
+    background.add_task(mailer.send_password_changed, user.email, user.name)
     return describe_user(db, user)

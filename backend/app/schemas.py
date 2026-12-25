@@ -47,6 +47,16 @@ class LoginIn(Input):
     password: Annotated[str, Field(max_length=128)]
 
 
+class ForgotPasswordIn(Input):
+    email: Email
+
+
+class ResetPasswordIn(Input):
+    email: Email
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)]
+    password: Annotated[str, Field(max_length=128)]
+
+
 class MyBusiness(BaseModel):
     id: uuid.UUID
     name: str

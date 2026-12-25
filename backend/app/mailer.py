@@ -134,3 +134,53 @@ def send_invitation_code(email: str, business_name: str, code: str, minutes: int
           </p>
 """)
     return send_email(email, subject, text, html)
+
+
+def send_password_code(email: str, name: str, code: str, minutes: int) -> bool:
+    """Manda el código para poner una contraseña nueva. Devuelve si llegó al servidor de correo."""
+    greeting = f"Hola, {name.split()[0]}:" if name.strip() else "Hola:"
+    subject = f"Tu código para cambiar tu contraseña de Gusgear: {code}"
+    text = (
+        f"{greeting}\n\n"
+        f"Tu código para poner una contraseña nueva en Gusgear es:\n\n{code}\n\n"
+        f"Vence en {minutes} minutos.\n"
+        "Si no lo pediste, ignora este correo: tu contraseña no cambia sin este código."
+    )
+    html = layout(f"""\
+          <p style="margin:0 0 12px;font-size:16px">{escape(greeting)}</p>
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.5">
+            Tu código para poner una contraseña nueva:
+          </p>
+          <p style="margin:0 0 24px;font-size:32px;font-weight:bold;letter-spacing:8px;
+                    color:#1e4a28">{code}</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#6b5e52">Vence en {minutes} minutos.</p>
+          <p style="margin:0;font-size:14px;color:#6b5e52">
+            Si no lo pediste, ignora este correo: tu contraseña no cambia sin este código.
+          </p>
+""")
+    return send_email(email, subject, text, html)
+
+
+def send_password_changed(email: str, name: str) -> bool:
+    """Avisa que la contraseña cambió, por si no fue la persona."""
+    greeting = f"Hola, {name.split()[0]}:" if name.strip() else "Hola:"
+    subject = "Tu contraseña de Gusgear cambió"
+    text = (
+        f"{greeting}\n\n"
+        "Tu contraseña de Gusgear se acaba de cambiar y se cerraron tus sesiones en los "
+        "demás aparatos.\n\n"
+        'Si no fuiste tú, entra a Gusgear, elige "¿Olvidaste tu contraseña?" para poner '
+        "una nueva, y avisa al dueño de tu negocio."
+    )
+    html = layout(f"""\
+          <p style="margin:0 0 12px;font-size:16px">{escape(greeting)}</p>
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.5">
+            Tu contraseña de Gusgear se acaba de cambiar y se cerraron tus sesiones en los
+            demás aparatos.
+          </p>
+          <p style="margin:0;font-size:14px;color:#6b5e52">
+            Si no fuiste tú, entra a Gusgear, elige <strong>¿Olvidaste tu contraseña?</strong>
+            para poner una nueva, y avisa al dueño de tu negocio.
+          </p>
+""")
+    return send_email(email, subject, text, html)

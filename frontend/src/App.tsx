@@ -5,6 +5,7 @@ import { AdminLayout } from './pages/AdminLayout.tsx'
 import { AdminPage } from './pages/AdminPage.tsx'
 import { BusinessPage } from './pages/BusinessPage.tsx'
 import { CategoriesPage } from './pages/CategoriesPage.tsx'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.tsx'
 import { InvitationPage } from './pages/InvitationPage.tsx'
 import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
@@ -25,6 +26,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/invitacion" element={<InvitationPage />} />
+      <Route path="/recuperar" element={<ForgotPasswordPage />} />
       <Route path="*" element={<SignedIn />} />
     </Routes>
   )

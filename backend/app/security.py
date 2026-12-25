@@ -92,10 +92,14 @@ account_limiter = AttemptLimiter(max_attempts=50, window_seconds=15 * 60)
 invitation_limiter = AttemptLimiter(max_attempts=30, window_seconds=DAY)
 report_limiter = AttemptLimiter(max_attempts=10, window_seconds=DAY)
 menu_read_limiter = AttemptLimiter(max_attempts=20, window_seconds=DAY)
+# Pedir códigos de "olvidé mi contraseña", por computadora: que nadie use Gusgear para
+# llenar de correos a muchas direcciones.
+password_reset_limiter = AttemptLimiter(max_attempts=10, window_seconds=15 * 60)
 LIMITERS = [
     login_limiter,
     account_limiter,
     invitation_limiter,
     report_limiter,
     menu_read_limiter,
+    password_reset_limiter,
 ]

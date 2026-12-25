@@ -64,6 +64,46 @@ export function Input({
   )
 }
 
+/** Contraseña nueva y su repetición: el formulario no se manda hasta que coincidan. */
+export function NewPasswordFields({ label = 'Contraseña' }: { label?: string }) {
+  const [password, setPassword] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const repeatRef = useRef<HTMLInputElement>(null)
+  const mismatch = repeat !== '' && repeat !== password
+  useEffect(() => {
+    repeatRef.current?.setCustomValidity(repeat !== password ? 'Las contraseñas no coinciden' : '')
+  }, [password, repeat])
+  return (
+    <>
+      <Input
+        label={label}
+        name="password"
+        type="password"
+        hint="Mínimo 10 caracteres"
+        minLength={10}
+        maxLength={128}
+        autoComplete="new-password"
+        required
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      <Input
+        ref={repeatRef}
+        label="Repite la contraseña"
+        name="password_repeat"
+        type="password"
+        maxLength={128}
+        autoComplete="new-password"
+        required
+        value={repeat}
+        onChange={(event) => setRepeat(event.target.value)}
+        aria-invalid={mismatch || undefined}
+        hint={mismatch ? 'No coincide con la contraseña de arriba' : undefined}
+      />
+    </>
+  )
+}
+
 export function Select({ label, ...props }: ComponentProps<'select'> & { label: string }) {
   return (
     <label className="block text-sm font-medium">
