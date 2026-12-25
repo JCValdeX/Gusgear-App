@@ -1,5 +1,5 @@
 # Producción en Fly.io. Guía completa: docs/deploy.md
-# Las claves (base de datos, Gmail, Gemini) NO van aquí: se ponen con `fly secrets set`.
+# Las claves (base de datos, Gmail, Gemini) NO van aquí: se ponen con `fly secrets import` (docs/deploy.md, paso 4).
 
 app = "gusgear"            # el nombre se elige al crear la app; cámbialo si está ocupado
 primary_region = "iad"     # Virginia: junto a la base de datos de Neon (AWS US East 1)
