@@ -30,8 +30,8 @@ read -s DESTINO   # pega la dirección de la base nueva y Enter
 2. **Copia la base de datos:**
 
    ```bash
-   docker run --rm -i postgres:16 pg_dump --format=custom "$ORIGEN" > mudanza.dump
-   docker run --rm -i postgres:16 pg_restore --no-owner --no-acl --clean --if-exists \
+   docker run --rm -i postgres:18 pg_dump --format=custom "$ORIGEN" > mudanza.dump
+   docker run --rm -i postgres:18 pg_restore --no-owner --no-acl --clean --if-exists \
      --dbname="$DESTINO" < mudanza.dump
    ```
 

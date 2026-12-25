@@ -28,9 +28,11 @@ fly auth login
 
 ## 1. La base de datos en Neon
 
-1. Crea un proyecto: nombre `gusgear`, **Postgres 16**, región **AWS US East 1 (N. Virginia)**
-   (junto al servidor de Fly, así responde rápido).
-2. En **Connect**, **apaga "Connection pooling"** y copia la dirección. Empieza con
+1. Crea un proyecto en la región **AWS US East 1 (N. Virginia)** (junto al servidor de Fly, así
+   responde rápido). El de Gusgear es `Gusgear-SQL`, con **Postgres 18**: las pruebas de GitHub
+   usan esa misma versión.
+2. Con el botón verde **Connect** (arriba a la izquierda), **apaga "Connection pooling"** y copia
+   la dirección. Empieza con
    `postgresql://` y su servidor **no** dice `-pooler`. La conexión directa es la que mejor
    funciona con las migraciones y los candados de la caja.
 3. Guárdala en tu gestor de contraseñas. Es la clave de todos los datos.
@@ -140,11 +142,11 @@ columna y, en otra versión, se quita la vieja.
 
 ## Respaldos
 
-Neon gratis guarda poco historial. Haz un respaldo propio cada semana (y siempre antes de una
+Neon gratis guarda solo 6 horas de historial. Haz un respaldo propio cada semana (y siempre antes de una
 migración grande). Necesitas Docker en tu computadora:
 
 ```bash
-docker run --rm -i postgres:16 pg_dump --format=custom "$DATABASE_URL" > gusgear-$(date +%F).dump
+docker run --rm -i postgres:18 pg_dump --format=custom "$DATABASE_URL" > gusgear-$(date +%F).dump
 ```
 
 `DATABASE_URL` es la dirección de Neon (ponla antes con `read -s DATABASE_URL`, que no la muestra
