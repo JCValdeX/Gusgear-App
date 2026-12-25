@@ -118,6 +118,12 @@ Si alguien olvida su contraseña, cámbiala desde `backend/`:
 uv run python -m app.cli reset-password correo@ejemplo.com
 ```
 
+## Publicarla
+
+Producción en Fly.io con la base de datos en Neon, gratis para empezar: guía paso a paso en
+[`docs/deploy.md`](docs/deploy.md). Para cambiarla de lugar (nube ↔ homelab):
+[`docs/mudanza.md`](docs/mudanza.md).
+
 ## Pruebas
 
 Usan una base de datos aparte, que se borra en cada corrida. Créala una sola vez:

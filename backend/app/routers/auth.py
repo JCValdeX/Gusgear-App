@@ -42,8 +42,16 @@ MAX_CODES_SENT = 5
 MAX_CODE_FAILURES = 10
 
 
+def client_ip(request: Request) -> str:
+    """Dirección de quien se conecta. Detrás de Fly o Cloudflare, todas las conexiones llegan
+    desde el intermediario; la real viene en un encabezado que él mismo pone."""
+    if settings.client_ip_header:
+        return request.headers.get(settings.client_ip_header, "")
+    return request.client.host if request.client else ""
+
+
 def check_password(request: Request, email: str, password: str, user: User | None) -> None:
-    key = f"{request.client.host if request.client else ''}|{email}"
+    key = f"{client_ip(request)}|{email}"
     # Cada intento cuenta antes de revisar la contraseña; si acierta, su cuenta vuelve a cero.
     if not (login_limiter.hit(key) and account_limiter.hit(email)):
         raise HTTPException(

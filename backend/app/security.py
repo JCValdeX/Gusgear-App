@@ -8,17 +8,25 @@ from pwdlib import PasswordHash
 
 password_hasher = PasswordHash.recommended()
 
+# Revisar una contraseña usa a propósito unos 64 MB de memoria (así es difícil adivinarla).
+# En la máquina de producción (256 MB) cabe una a la vez: con 2 ya llega al límite y se
+# cae. Las demás esperan su turno, que dura una fracción de segundo.
+PASSWORD_CHECKS_AT_ONCE = 1
+_password_turns = threading.BoundedSemaphore(PASSWORD_CHECKS_AT_ONCE)
+
 # Se compara contra este hash cuando el correo no existe, para que la respuesta
 # tarde lo mismo y no revele qué correos tienen cuenta.
 _DUMMY_HASH = password_hasher.hash(secrets.token_urlsafe(16))
 
 
 def hash_password(password: str) -> str:
-    return password_hasher.hash(password)
+    with _password_turns:
+        return password_hasher.hash(password)
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:
-    valid = password_hasher.verify(password, password_hash or _DUMMY_HASH)
+    with _password_turns:
+        valid = password_hasher.verify(password, password_hash or _DUMMY_HASH)
     return valid and password_hash is not None
 
 

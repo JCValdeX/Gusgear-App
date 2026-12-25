@@ -1,0 +1,15 @@
+# Nada de claves, dependencias instaladas ni archivos de desarrollo dentro de la imagen.
+**/.env
+**/.env.*
+!backend/.env.example
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/dist
+backend/tests
+docs
+.git
+.github
+*.md
