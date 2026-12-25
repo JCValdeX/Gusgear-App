@@ -51,6 +51,14 @@ def test_cannot_read_files_outside_the_folder(site):
         assert "no" != site.get(path).text
 
 
+def test_absurd_paths_get_the_page_instead_of_an_error(site):
+    # Robots de internet mandan rutas así; antes provocaban un error 500.
+    for path in ("/" + "a" * 5000, "/dev/%00x"):
+        response = site.get(path)
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-cache"
+
+
 def test_neon_address_uses_the_app_driver():
     neon = "postgresql://ana:clave@ep-algo.us-east-1.aws.neon.tech/neondb?sslmode=require"
     assert Settings(database_url=neon).database_url.startswith("postgresql+psycopg://ana:")
@@ -73,7 +81,7 @@ def test_login_limit_uses_the_real_address_behind_the_proxy(add_user, client, mo
     assert other.status_code == 200
 
 
-def test_only_two_password_checks_run_at_once(monkeypatch):
+def test_only_one_password_check_runs_at_once(monkeypatch):
     """Muchas revisiones a la vez: nunca más de las permitidas, para no agotar la memoria."""
     import threading
     import time

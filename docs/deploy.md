@@ -4,7 +4,7 @@ Producción vive en dos lugares, los dos gratis para empezar:
 
 | Pieza | Dónde | Costo |
 |---|---|---|
-| Servidor y página | Fly.io, una máquina `shared-cpu-1x` de 256 MB siempre prendida | ~US$2.19/mes, dentro de los US$5 gratis del plan Free |
+| Servidor y página | Fly.io, una máquina `shared-cpu-1x` de 512 MB siempre prendida | ~US$3.20/mes, dentro de los US$5 gratis del plan Free |
 | Base de datos | Neon, plan gratis (1 GB) | US$0 |
 | Dominio, HTTPS | Cloudflare | Solo el dominio, al año |
 
@@ -108,18 +108,25 @@ gusgear.asquel.com.mx` hasta que diga que el certificado está listo.
 
 ## 7. Tu cuenta de administrador
 
+Se crea **desde tu computadora**, conectándose directo a la base de Neon. **No** la crees con
+`fly ssh console`: un segundo programa dentro de la máquina de Fly se come su memoria y la tira.
+
+En tu Terminal, desde la carpeta `backend` del proyecto:
+
 ```bash
-fly ssh console
+read -s DATABASE_URL && export DATABASE_URL
 ```
 
-Ya adentro:
+Se queda esperando: pega **solo** la dirección de Neon (`postgresql://...`) y presiona Enter. No
+se ve, ni queda en el historial. Revisa que se guardó con `echo ${#DATABASE_URL}` (un número
+grande; `0` es que no). Sin este paso el comando usaría la base de tu computadora (`.env`).
 
 ```bash
-python -m app.cli create-admin tu-correo@ejemplo.com "Tu nombre"
-exit
+uv run python -m app.cli create-admin tu-correo@ejemplo.com "Tu nombre"
 ```
 
-La contraseña la escribes ahí mismo; no se ve mientras la escribes.
+Te pide la contraseña dos veces; no se ve mientras la escribes. Debe decir "Administrador ...
+creado". Cierra esa ventana de Terminal al terminar.
 
 ## 8. Probarlo de verdad
 
@@ -161,13 +168,15 @@ no servir el día que lo necesites.
 1. **Primero la base de datos:** Neon gratis tiene un tope de uso al mes; es el primer límite que
    vas a tocar. Fly Managed Postgres "Developer" cuesta US$4/mes e incluye una copia de respaldo
    siempre lista. Se cambia con una mudanza de datos (`docs/mudanza.md`).
-2. **Después la máquina:** con 512 MB caben dos revisiones de contraseña a la vez (cambia
-   `PASSWORD_CHECKS_AT_ONCE` en `backend/app/security.py`).
+2. **Después la máquina:** si muchos inician sesión a la vez y se siente lento, se pueden permitir
+   dos revisiones de contraseña a la vez (`PASSWORD_CHECKS_AT_ONCE` en
+   `backend/app/security.py`). Mídelo antes en Fly: la memoria se queda justa.
 3. **Nunca más de un proceso** mientras los límites de intentos vivan en memoria.
 
-## Por qué la máquina chica aguanta
+## Por qué 512 MB y no 256
 
-Revisar una contraseña usa a propósito unos 64 MB (así es difícil adivinarla). Se probó la imagen
-con 256 MB: dos revisiones a la vez llegaban a 258 MB y la tiraban. Por eso van en fila, de una
-en una: con 40 inicios de sesión al mismo tiempo el pico fue de 197 MB y el más lento tardó
-1.1 segundos.
+Revisar una contraseña usa a propósito unos 64 MB (así es difícil adivinarla), y por eso van en
+fila, de una en una. En Docker, con 256 MB solo para la app, aguantaba 40 inicios de sesión a la
+vez. Pero en Fly esos 256 MB son para **toda la máquina**, con su sistema operativo: a la app le
+quedaban unos 160 MB y **un solo** inicio de sesión la tiraba ("Out of memory" en `fly logs`).
+Con 512 MB, 8 inicios de sesión a la vez respondieron en 2 segundos o menos, sin reiniciarse.

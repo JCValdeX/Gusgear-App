@@ -36,4 +36,4 @@ primary_region = "iad"     # Virginia: junto a la base de datos de Neon (AWS US 
 [[vm]]
   # ~US$2.19 al mes: dentro de los US$5 gratis del plan Free.
   size = "shared-cpu-1x"
-  memory = "256mb"
+  memory = "512mb"
