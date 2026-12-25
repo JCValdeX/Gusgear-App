@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api, type Me } from '../api.ts'
 import { switchSession } from '../session.ts'
-import { Button, ErrorNote, Input, Welcome } from '../ui.tsx'
+import { Button, ErrorNote, Input, NewPasswordFields, Welcome } from '../ui.tsx'
 
 // Igual que el servidor: un código por minuto.
 const RESEND_SECONDS = 60
@@ -107,16 +107,7 @@ export function ForgotPasswordPage() {
           maxLength={6}
           required
         />
-        <Input
-          label="Contraseña nueva"
-          name="password"
-          type="password"
-          hint="Mínimo 10 caracteres"
-          minLength={10}
-          maxLength={128}
-          autoComplete="new-password"
-          required
-        />
+        <NewPasswordFields label="Contraseña nueva" />
         {codesSent > 1 && !sendCode.isPending && (
           <p role="status" className="animate-enter text-sm text-brand">
             Listo, te mandamos otro código. Usa el más nuevo.

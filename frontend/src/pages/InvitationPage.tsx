@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { api, ROLE_NAMES, type InvitationPreview, type Me } from '../api.ts'
 import { switchSession } from '../session.ts'
-import { Button, ErrorNote, Input, Loading, Welcome } from '../ui.tsx'
+import { Button, ErrorNote, Input, Loading, NewPasswordFields, Welcome } from '../ui.tsx'
 
 export function InvitationPage() {
   const token = useLocation().hash.slice(1)
@@ -104,16 +104,18 @@ export function InvitationPage() {
               required
             />
           )}
-          <Input
-            label="Contraseña"
-            name="password"
-            type="password"
-            hint={has_account ? undefined : 'Mínimo 10 caracteres'}
-            minLength={has_account ? undefined : 10}
-            maxLength={128}
-            autoComplete={has_account ? 'current-password' : 'new-password'}
-            required
-          />
+          {has_account ? (
+            <Input
+              label="Contraseña"
+              name="password"
+              type="password"
+              maxLength={128}
+              autoComplete="current-password"
+              required
+            />
+          ) : (
+            <NewPasswordFields />
+          )}
           {codesSent > 1 && !sendCode.isPending && (
             <p role="status" className="animate-enter text-sm text-brand">
               Listo, te mandamos otro código. Usa el más nuevo.
