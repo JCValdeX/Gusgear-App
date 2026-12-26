@@ -1,7 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { api, type Category, type Order, type OrderInput, type OrderKind, type Product } from '../api.ts'
+import {
+  api,
+  type Category,
+  type Order,
+  type OrderInput,
+  type OrderKind,
+  type Product,
+} from '../api.ts'
 import { ErrorNote, formatMoney, Icon, Loading, ConfirmDialog } from '../ui.tsx'
 import { useBusiness } from './BusinessPage.tsx'
 import {
@@ -14,7 +21,13 @@ import {
 } from './MenuPage.tsx'
 import { ChargeDialog, useOrders, useRefreshRegister, useRegister } from './RegisterPage.tsx'
 
-type Line = { product_id: string; name: string; unit_price_cents: number; quantity: number; note: string }
+type Line = {
+  product_id: string
+  name: string
+  unit_price_cents: number
+  quantity: number
+  note: string
+}
 
 const ALL = 'all'
 
@@ -32,11 +45,7 @@ export function OrderPage() {
     return <Loading shape="cards" />
   }
   if (!register.data.session) {
-    return (
-      <Message title="La caja está cerrada">
-        Abre la caja para tomar pedidos.
-      </Message>
-    )
+    return <Message title="La caja está cerrada">Abre la caja para tomar pedidos.</Message>
   }
   const order = orderId ? orders.data?.find((o) => o.id === orderId) : undefined
   if (orderId && (!order || order.status !== 'open' || order.paid_at)) {
@@ -57,11 +66,12 @@ export function OrderPage() {
 }
 
 function Message({ title, children }: { title: string; children: React.ReactNode }) {
+  const business = useBusiness()
   return (
     <section className="mx-auto max-w-md space-y-4 rounded-card border border-line bg-white p-8 text-center shadow-sm">
       <h1 className="font-display text-2xl font-semibold">{title}</h1>
       <p className="text-muted">{children}</p>
-      <Link to=".." relative="path" className={PRIMARY_LINK}>
+      <Link to={`/negocios/${business.id}/caja`} className={PRIMARY_LINK}>
         Ir a Caja
       </Link>
     </section>
@@ -96,7 +106,10 @@ function OrderForm({
   const [search, setSearch] = useState('')
   const [charging, setCharging] = useState<Order | null>(null)
 
-  const backToList = () => void navigate('..', { relative: 'path' })
+  // Al guardar se regresa a donde venía (el detalle, o la caja si es nuevo); al cobrar o
+  // cancelar, a la caja.
+  const back = () => void navigate('..', { relative: 'path' })
+  const toRegister = () => void navigate(order ? '../..' : '..', { relative: 'path' })
   const total = lines.reduce((sum, line) => sum + line.unit_price_cents * line.quantity, 0)
   const count = lines.reduce((sum, line) => sum + line.quantity, 0)
 
@@ -146,7 +159,7 @@ function OrderForm({
     onSuccess: ({ saved, charge }) => {
       refresh()
       if (charge) setCharging(saved)
-      else backToList()
+      else back()
     },
   })
 
@@ -155,7 +168,7 @@ function OrderForm({
     mutationFn: () => api('POST', `${base}/orders/${order?.id}/cancel`),
     onSuccess: () => {
       refresh()
-      backToList()
+      toRegister()
     },
   })
   const busy = save.isPending || cancel.isPending || charging !== null
@@ -165,7 +178,7 @@ function OrderForm({
       <header className="flex flex-wrap items-center gap-3">
         <Link to=".." relative="path" className={SECONDARY_LINK}>
           <Icon name="back" className="size-5" />
-          Pedidos
+          {order ? 'Volver' : 'Pedidos'}
         </Link>
         <h1 className="font-display text-2xl font-semibold lg:text-3xl">
           {order ? `Pedido #${order.number}` : 'Nuevo pedido'}
@@ -332,7 +345,9 @@ function OrderForm({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setNoteFor(noteFor === line.product_id ? null : line.product_id)}
+                      onClick={() =>
+                        setNoteFor(noteFor === line.product_id ? null : line.product_id)
+                      }
                       className="ml-auto min-h-11 rounded-xl px-3 text-sm text-muted hover:bg-sand"
                     >
                       {line.note ? 'Cambiar nota' : 'Agregar nota'}
@@ -395,7 +410,9 @@ function OrderForm({
                 confirmLabel="Sí, cancelar pedido"
                 cancelLabel="No, conservarlo"
                 busy={cancel.isPending}
-                onConfirm={() => cancel.mutate(undefined, { onSettled: () => setConfirming(false) })}
+                onConfirm={() =>
+                  cancel.mutate(undefined, { onSettled: () => setConfirming(false) })
+                }
                 onCancel={() => setConfirming(false)}
               />
             )}
@@ -421,7 +438,11 @@ function OrderForm({
       )}
 
       {charging && (
-        <ChargeDialog order={charging} closeAfter={false} onDone={backToList} />
+        <ChargeDialog
+          order={charging}
+          closeAfter={false}
+          onDone={(paid) => (paid ? toRegister() : back())}
+        />
       )}
     </>
   )
