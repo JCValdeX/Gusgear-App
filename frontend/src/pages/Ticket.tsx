@@ -66,6 +66,14 @@ export function PrintTicket({
         </div>
       ))}
       <hr />
+      <p className="print-ticket-row">
+        <span>Subtotal</span>
+        <span>{money(order.total_cents - taxCents(order.total_cents))}</span>
+      </p>
+      <p className="print-ticket-row">
+        <span>IVA 16%</span>
+        <span>{money(taxCents(order.total_cents))}</span>
+      </p>
       <p className="print-ticket-row print-ticket-total">
         <span>TOTAL</span>
         <span>{money(order.total_cents)}</span>
@@ -103,9 +111,15 @@ export function PrintTicket({
           Esta cuenta no es un comprobante de pago
         </p>
       )}
+      <p className="print-ticket-center print-ticket-small">Powered by Gusgear</p>
     </div>,
     document.body,
   )
+}
+
+/** IVA incluido en un precio que ya lo trae (16 %), en centavos. */
+export function taxCents(totalCents: number) {
+  return totalCents - Math.round(totalCents / 1.16)
 }
 
 export function capitalize(text: string) {
