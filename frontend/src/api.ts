@@ -170,6 +170,25 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
   throw new ApiError(response.status, detail)
 }
 
+/** Ticket digital que ve el cliente, sin cuenta. */
+export type PublicTicket = {
+  business_name: string
+  business_address: string
+  business_phone: string
+  currency: Currency
+  timezone: string
+  number: number
+  label: string
+  kind: OrderKind
+  total_cents: number
+  payment_method: PaymentMethod
+  paid_at: string
+  cash_received_cents: number | null
+  items: { name: string; unit_price_cents: number; quantity: number; note: string }[]
+  /** Después de esta fecha el enlace deja de funcionar. */
+  expires_at: string
+}
+
 export type ReportKind = 'problem' | 'idea' | 'question'
 export type ReportArea = 'caja' | 'menu' | 'resumen' | 'equipo' | 'otro'
 export type Report = {

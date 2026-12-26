@@ -1,5 +1,6 @@
 """Caja: abrirla, tomar pedidos y cobrarlos. La usan dueños y cajeros."""
 
+import secrets
 import uuid
 from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
@@ -9,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app.config import settings
 from app.db import Db
 from app.deps import BusinessAccess, ManagerAccess, StaffAccess
 from app.models import (
@@ -20,6 +22,7 @@ from app.models import (
     PaymentMethod,
     Product,
 )
+from app.routers.tickets import TICKET_DAYS, ticket_expired
 from app.schemas import (
     MAX_CENTS,
     CashCutDetail,
@@ -34,6 +37,7 @@ from app.schemas import (
     OrderOut,
     PayIn,
     RegisterOut,
+    TicketLinkOut,
 )
 
 router = APIRouter(prefix="/api/businesses/{business_id}", tags=["caja"])
@@ -288,6 +292,23 @@ def pay_order(order_id: uuid.UUID, data: PayIn, access: StaffAccess, db: Db) -> 
     close_if_done(order, now)
     db.commit()
     return OrderOut.model_validate(order)
+
+
+@router.post("/orders/{order_id}/ticket-link")
+def ticket_link(order_id: uuid.UUID, access: StaffAccess, db: Db) -> TicketLinkOut:
+    """Enlace del ticket digital de un pedido cobrado. Siempre el mismo para ese pedido."""
+    order = find_order(db, access, order_id)
+    if order.paid_at is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Primero hay que cobrar el pedido")
+    if ticket_expired(order.paid_at):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"El ticket digital dura {TICKET_DAYS} días y este ya venció. Puedes imprimirlo",
+        )
+    if order.ticket_token is None:
+        order.ticket_token = secrets.token_urlsafe(16)
+        db.commit()
+    return TicketLinkOut(url=f"{settings.public_url}/t/{order.ticket_token}")
 
 
 @router.post("/orders/{order_id}/ready")

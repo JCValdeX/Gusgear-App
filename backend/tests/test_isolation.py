@@ -23,6 +23,7 @@ STAFF_ROUTES = {
     ("POST", f"{PREFIX}/orders"),
     ("PUT", f"{PREFIX}/orders/{{order_id}}"),
     ("POST", f"{PREFIX}/orders/{{order_id}}/pay"),
+    ("POST", f"{PREFIX}/orders/{{order_id}}/ticket-link"),
     ("POST", f"{PREFIX}/orders/{{order_id}}/ready"),
     ("POST", f"{PREFIX}/orders/{{order_id}}/cancel"),
 }

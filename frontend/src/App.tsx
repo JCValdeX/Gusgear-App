@@ -11,6 +11,7 @@ import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { CashCutDetailPage, CashCutsPage, CloseRegisterPage } from './pages/CashCutPages.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
+import { TicketPage } from './pages/TicketPage.tsx'
 import { OrderDetailPage } from './pages/OrderDetailPage.tsx'
 import { OrderPage } from './pages/OrderPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
@@ -28,6 +29,7 @@ export function App() {
     <Routes>
       <Route path="/invitacion" element={<InvitationPage />} />
       <Route path="/recuperar" element={<ForgotPasswordPage />} />
+      <Route path="/t/:token" element={<TicketPage />} />
       <Route path="*" element={<SignedIn />} />
     </Routes>
   )

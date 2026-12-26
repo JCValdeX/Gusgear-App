@@ -306,6 +306,37 @@ class OrderOut(Output):
     items: list[OrderItemOut]
 
 
+class TicketLinkOut(BaseModel):
+    url: str
+
+
+class TicketItemOut(Output):
+    name: str
+    unit_price_cents: int
+    quantity: int
+    note: str
+
+
+class TicketOut(BaseModel):
+    """Lo que ve el cliente en su ticket digital: sin datos internos."""
+
+    business_name: str
+    business_address: str
+    business_phone: str
+    currency: str
+    timezone: str
+    number: int
+    label: str
+    kind: OrderKind
+    total_cents: int
+    payment_method: PaymentMethod
+    paid_at: datetime
+    cash_received_cents: int | None
+    items: list[TicketItemOut]
+    # Después de esta fecha el enlace deja de funcionar.
+    expires_at: datetime
+
+
 class PayIn(Input):
     method: PaymentMethod
     # Solo en efectivo: con cuánto pagó.
