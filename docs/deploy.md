@@ -143,6 +143,23 @@ creado". Cierra esa ventana de Terminal al terminar.
 | Ver cuánto llevas gastado | Fly → **Billing**. Si pasas de US$5, Fly cobra **todo** el mes |
 | Volver a la versión anterior | `fly releases --image` y luego `fly deploy --image <la imagen anterior>` |
 
+### El número de versión
+
+Cada versión que se publica lleva un número, que los dueños ven en **Ajustes → Versión** junto con
+"Qué hay de nuevo". Antes de publicar algo nuevo, en el mismo PR:
+
+1. Agrega la versión arriba de todo en `frontend/src/versions.ts`, con la fecha y los cambios
+   escritos como los entendería el dueño de un negocio.
+2. Pon el mismo número en `"version"` de `frontend/package.json`. Si no coinciden, la compilación
+   falla a propósito.
+
+Con funciones nuevas sube el número de en medio (1.1.0 → 1.2.0); con solo arreglos, el último
+(1.2.0 → 1.2.1).
+
+Al publicar, las pantallas que estaban abiertas (por ejemplo, la tablet de la caja) muestran en
+unos minutos el aviso **"Hay una versión nueva de Gusgear · Actualizar"**. No se recargan solas,
+para no perder un pedido a medias.
+
 **Volver a la versión anterior no deshace los cambios de la base de datos.** Por eso cada
 migración nueva debe funcionar también con la versión anterior del código: primero se agrega una
 columna y, en otra versión, se quita la vieja.

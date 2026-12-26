@@ -1,0 +1,32 @@
+/**
+ * Versiones de Gusgear, la más nueva primero. Es lo que ven los dueños en Ajustes.
+ *
+ * Antes de publicar algo nuevo se agrega una versión arriba (y el mismo número en
+ * package.json; si no coinciden, la compilación falla):
+ * - Funciones nuevas: sube el número de en medio (1.1.0 → 1.2.0).
+ * - Solo arreglos: sube el último (1.2.0 → 1.2.1).
+ * Los cambios se escriben como los entendería el dueño de un negocio.
+ */
+export const VERSIONS = [
+  {
+    version: '1.1.0',
+    date: '2026-12-26',
+    changes: [
+      'En Ajustes ves qué versión de Gusgear tienes y qué hay de nuevo.',
+      'Cuando sale una versión nueva, la app te avisa para que actualices.',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-26',
+    changes: [
+      'Caja nueva: cada pedido muestra su tiempo, sus productos y el total.',
+      'Detalle del pedido: agrega productos, márcalo listo, imprime la pre-cuenta y cobra.',
+      'Al cobrar ves el cambio y eliges el ticket: digital (QR o WhatsApp), impreso o sin ticket.',
+      'Los tickets digitales se pueden abrir durante 60 días.',
+      'Recupera tu contraseña con un código por correo.',
+    ],
+  },
+] as const
+
+export const CURRENT_VERSION = VERSIONS[0]
