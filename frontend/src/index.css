@@ -327,3 +327,66 @@ dialog[open]::backdrop {
     -webkit-backdrop-filter: none;
   }
 }
+
+/*
+ * Ticket de 58 mm. En la pantalla queda fuera de vista (pero medible, para dar el tamaño de
+ * la hoja); al imprimir se esconde todo lo demás y solo sale el ticket, en negro sobre blanco.
+ */
+.print-ticket {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  box-sizing: border-box;
+  width: 58mm;
+  padding: 3mm 3mm 6mm;
+  background: white;
+  color: black;
+  font:
+    11px/1.4 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+.print-ticket hr {
+  margin: 2mm 0;
+  border: 0;
+  border-top: 1px dashed black;
+}
+.print-ticket-title {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.print-ticket-center {
+  text-align: center;
+}
+.print-ticket-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+}
+.print-ticket-row > :last-child {
+  flex-shrink: 0;
+}
+.print-ticket-note {
+  padding-left: 3mm;
+  font-size: 10px;
+}
+.print-ticket-total {
+  font-size: 14px;
+  font-weight: 700;
+}
+.print-ticket-small {
+  font-size: 9px;
+}
+@media print {
+  body > :not(.print-ticket) {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  .print-ticket {
+    position: static;
+  }
+}

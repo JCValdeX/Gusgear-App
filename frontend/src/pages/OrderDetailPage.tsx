@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { PAYMENT_NAMES } from '../api.ts'
 import { ErrorNote, formatMoney, Icon, Loading } from '../ui.tsx'
@@ -14,6 +14,7 @@ import {
   useOrderTiming,
 } from './RegisterPage.tsx'
 import type { Order } from '../api.ts'
+import { PrintTicket, printTicket } from './Ticket.tsx'
 
 /** Detalle de un pedido: lo que lleva, cuánto es, y desde aquí se agrega, se marca listo o se
  * cobra. */
@@ -44,6 +45,7 @@ function OrderDetail({ order }: { order: Order }) {
   const navigate = useNavigate()
   const { readyAt, elapsed, ready } = useOrderTiming(order)
   const [charging, setCharging] = useState(false)
+  const preBill = useRef<HTMLDivElement>(null)
   const money = (cents: number) => formatMoney(cents, business.currency)
   const isOpen = order.status === 'open'
   const unpaid = isOpen && !order.paid_at
@@ -137,6 +139,16 @@ function OrderDetail({ order }: { order: Order }) {
           {unpaid && (
             <button
               type="button"
+              className={`${SECONDARY_LINK} w-full`}
+              onClick={() => printTicket(preBill.current)}
+            >
+              <Icon name="receipt" className="size-5" />
+              Pre-cuenta
+            </button>
+          )}
+          {unpaid && (
+            <button
+              type="button"
               className={`${PRIMARY_LINK} w-full text-lg whitespace-nowrap`}
               onClick={() => setCharging(true)}
             >
@@ -147,6 +159,10 @@ function OrderDetail({ order }: { order: Order }) {
         </aside>
       </div>
 
+      {/* Solo un ticket montado a la vez: al cobrar, la ventana trae el suyo. */}
+      {unpaid && !charging && (
+        <PrintTicket ref={preBill} order={order} business={business} kind="cuenta" />
+      )}
       {charging && (
         <ChargeDialog
           order={order}
