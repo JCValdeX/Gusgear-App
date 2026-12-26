@@ -185,6 +185,8 @@ export type PublicTicket = {
   paid_at: string
   cash_received_cents: number | null
   items: { name: string; unit_price_cents: number; quantity: number; note: string }[]
+  /** Después de esta fecha el enlace deja de funcionar. */
+  expires_at: string
 }
 
 export type ReportKind = 'problem' | 'idea' | 'question'

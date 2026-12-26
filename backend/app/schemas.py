@@ -333,6 +333,8 @@ class TicketOut(BaseModel):
     paid_at: datetime
     cash_received_cents: int | None
     items: list[TicketItemOut]
+    # Después de esta fecha el enlace deja de funcionar.
+    expires_at: datetime
 
 
 class PayIn(Input):

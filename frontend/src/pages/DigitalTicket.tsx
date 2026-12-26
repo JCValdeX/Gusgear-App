@@ -77,75 +77,90 @@ export function DigitalTicketPanel({ order, onClose }: { order: Order; onClose: 
         </button>
       </header>
 
-      <ErrorNote error={link.error} />
-      <div className="grid items-center gap-4 sm:gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="mx-auto grid size-44 place-items-center rounded-card border border-line bg-white p-3 sm:size-56 sm:p-4">
-          {url ? (
-            <QrCode text={url} className="size-full text-ink" />
-          ) : (
-            <div className="skeleton size-full rounded-lg" />
-          )}
-        </div>
-
-        <div className="min-w-0 space-y-4">
-          <form
-            className="space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              sendWhatsApp()
-            }}
+      {link.error ? (
+        // Por ejemplo, ya pasaron los 60 días: se avisa y se puede cerrar.
+        <div className="space-y-4">
+          <ErrorNote error={link.error} />
+          <button
+            type="button"
+            onClick={onClose}
+            className="press min-h-12 w-full rounded-xl bg-sand font-semibold hover:bg-line/60"
           >
-            <label htmlFor="ticket-phone" className="block font-medium">
-              ¿Prefiere recibirlo por WhatsApp?
-            </label>
-            <div className="flex gap-2">
-              <span className="inline-flex min-h-12 items-center rounded-xl border border-line bg-sand px-3 font-medium tabular-nums">
-                +52
-              </span>
-              <input
-                id="ticket-phone"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="55 1234 5678"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                className="min-h-12 w-full min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-lg tabular-nums focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/25"
-              />
-            </div>
-            {digits.length > 0 && digits.length !== 10 && (
-              <p className="animate-enter text-sm text-muted">Escribe los 10 dígitos del celular</p>
+            Listo
+          </button>
+        </div>
+      ) : (
+        <div className="grid items-center gap-4 sm:gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="mx-auto grid size-44 place-items-center rounded-card border border-line bg-white p-3 sm:size-56 sm:p-4">
+            {url ? (
+              <QrCode text={url} className="size-full text-ink" />
+            ) : (
+              <div className="skeleton size-full rounded-lg" />
             )}
-            <button
-              type="submit"
-              disabled={!url || digits.length !== 10}
-              className={`${PRIMARY_LINK} w-full disabled:opacity-60`}
-            >
-              <Icon name="whatsapp" className="size-5" />
-              Mandar por WhatsApp
-            </button>
-          </form>
+          </div>
 
-          <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
-            <button
-              type="button"
-              disabled={!url}
-              onClick={copy}
-              className={`${SECONDARY_LINK} px-3 whitespace-nowrap disabled:opacity-60`}
+          <div className="min-w-0 space-y-4">
+            <form
+              className="space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault()
+                sendWhatsApp()
+              }}
             >
-              <Icon name="copy" className="size-5" />
-              Copiar enlace
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="press min-h-12 rounded-xl bg-sand font-semibold hover:bg-line/60"
-            >
-              Listo
-            </button>
+              <label htmlFor="ticket-phone" className="block font-medium">
+                ¿Prefiere recibirlo por WhatsApp?
+              </label>
+              <div className="flex gap-2">
+                <span className="inline-flex min-h-12 items-center rounded-xl border border-line bg-sand px-3 font-medium tabular-nums">
+                  +52
+                </span>
+                <input
+                  id="ticket-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="55 1234 5678"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  className="min-h-12 w-full min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-lg tabular-nums focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/25"
+                />
+              </div>
+              {digits.length > 0 && digits.length !== 10 && (
+                <p className="animate-enter text-sm text-muted">
+                  Escribe los 10 dígitos del celular
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={!url || digits.length !== 10}
+                className={`${PRIMARY_LINK} w-full disabled:opacity-60`}
+              >
+                <Icon name="whatsapp" className="size-5" />
+                Mandar por WhatsApp
+              </button>
+            </form>
+
+            <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
+              <button
+                type="button"
+                disabled={!url}
+                onClick={copy}
+                className={`${SECONDARY_LINK} px-3 whitespace-nowrap disabled:opacity-60`}
+              >
+                <Icon name="copy" className="size-5" />
+                Copiar enlace
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="press min-h-12 rounded-xl bg-sand font-semibold hover:bg-line/60"
+              >
+                Listo
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

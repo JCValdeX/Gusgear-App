@@ -22,6 +22,7 @@ from app.models import (
     PaymentMethod,
     Product,
 )
+from app.routers.tickets import TICKET_DAYS, ticket_expired
 from app.schemas import (
     MAX_CENTS,
     CashCutDetail,
@@ -299,6 +300,11 @@ def ticket_link(order_id: uuid.UUID, access: StaffAccess, db: Db) -> TicketLinkO
     order = find_order(db, access, order_id)
     if order.paid_at is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Primero hay que cobrar el pedido")
+    if ticket_expired(order.paid_at):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"El ticket digital dura {TICKET_DAYS} días y este ya venció. Puedes imprimirlo",
+        )
     if order.ticket_token is None:
         order.ticket_token = secrets.token_urlsafe(16)
         db.commit()

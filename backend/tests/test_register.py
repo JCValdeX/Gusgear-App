@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 
 from app.models import Role
@@ -481,3 +483,34 @@ def test_other_business_cannot_make_link(caja, url, menu, add_user, add_business
 def test_ticket_link_needs_login(caja, url, menu, client):
     order = paid_order(caja, url, menu)
     assert client.post(f"{url}/orders/{order['id']}/ticket-link").status_code == 401
+
+
+def make_paid_long_ago(db, order, days):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import Order
+
+    row = db.get(Order, uuid.UUID(order["id"]))
+    row.paid_at = datetime.now(UTC) - timedelta(days=days)
+    db.commit()
+
+
+def test_ticket_expires_after_60_days(caja, url, menu, client, db):
+    order = paid_order(caja, url, menu)
+    token = caja.post(f"{url}/orders/{order['id']}/ticket-link").json()["url"].rsplit("/t/", 1)[1]
+    make_paid_long_ago(db, order, days=59)
+    ticket = client.get(f"/api/tickets/{token}")
+    assert ticket.status_code == 200
+    assert ticket.json()["expires_at"]
+    make_paid_long_ago(db, order, days=60)
+    expired = client.get(f"/api/tickets/{token}")
+    assert expired.status_code == 410
+    assert "60 días" in expired.json()["detail"]
+    # Ya vencido tampoco se vuelve a dar el enlace.
+    assert caja.post(f"{url}/orders/{order['id']}/ticket-link").status_code == 409
+
+
+def test_too_many_ticket_lookups_are_stopped(client):
+    for _ in range(60):
+        assert client.get("/api/tickets/clave-que-no-existe").status_code == 404
+    assert client.get("/api/tickets/clave-que-no-existe").status_code == 429

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { api, PAYMENT_NAMES, type PublicTicket } from '../api.ts'
-import { ErrorNote, formatMoney, Loading, Logo } from '../ui.tsx'
+import { api, ApiError, PAYMENT_NAMES, type PublicTicket } from '../api.ts'
+import { formatMoney, Loading, Logo } from '../ui.tsx'
 import { capitalize } from './Ticket.tsx'
 
 /** Página pública del ticket digital (/t/<clave>): la abre el cliente, sin cuenta. */
@@ -17,8 +17,8 @@ export function TicketPage() {
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col gap-5 p-5">
       {ticket.error ? (
         <section className="my-auto space-y-3 text-center">
-          <h1 className="font-display text-2xl font-semibold">No encontramos este ticket</h1>
-          <ErrorNote error={ticket.error} />
+          <h1 className="font-display text-2xl font-semibold">{errorTitle(ticket.error)}</h1>
+          <p className="text-muted text-balance">{ticket.error.message}</p>
         </section>
       ) : !ticket.data ? (
         <Loading shape="form" />
@@ -28,6 +28,12 @@ export function TicketPage() {
       <Logo className="mt-auto justify-center text-base text-muted" />
     </main>
   )
+}
+
+function errorTitle(error: Error) {
+  if (error instanceof ApiError && error.status === 410) return 'Este ticket ya venció'
+  if (error instanceof ApiError && error.status === 429) return 'Espera un momento'
+  return 'No encontramos este ticket'
 }
 
 function Receipt({ ticket }: { ticket: PublicTicket }) {
@@ -105,6 +111,13 @@ function Receipt({ ticket }: { ticket: PublicTicket }) {
       <footer className="space-y-1 border-t border-dashed border-line pt-3 text-center">
         <p className="font-medium">¡Gracias por su compra!</p>
         <p className="text-xs text-muted">Este ticket no es un comprobante fiscal</p>
+        <p className="text-xs text-muted">
+          Disponible hasta el{' '}
+          {new Date(ticket.expires_at).toLocaleDateString('es-MX', {
+            timeZone: ticket.timezone,
+            dateStyle: 'long',
+          })}
+        </p>
       </footer>
     </article>
   )
