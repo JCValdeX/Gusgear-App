@@ -283,6 +283,8 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   const refresh = useRefreshRegister(business.id)
   const now = useNow()
   const isOpen = order.status === 'open'
+  const cancelled = order.status === 'cancelled'
+  const money = (cents: number) => formatMoney(cents, business.currency)
   // "Listo" se ve al instante, sin esperar al servidor; si falla, se regresa.
   const [readyNow, setReadyNow] = useState<string | null>(null)
   const ready = useMutation({
@@ -293,121 +295,166 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   })
   const readyAt = order.ready_at ?? readyNow
   // El cronómetro mide cuánto tardó en estar listo, aunque todavía no se cobre.
-  const running = isOpen && !readyAt
   const stoppedAt = readyAt ?? order.closed_at
   const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
+  // En la caja se toca para ver el pedido; en el historial solo se ve.
+  const canOpen = !!onCharge && isOpen
 
-  const statusPill = !isOpen ? (
+  const timePill = !isOpen ? (
     <Pill className="bg-sand text-muted">
       {order.status === 'closed' ? 'Cerrado' : 'Cancelado'}
     </Pill>
   ) : readyAt ? (
-    <Pill className="animate-pop bg-brand-soft text-brand">
-      <Icon name="done" className="size-3.5" /> Listo
+    <Pill
+      className="animate-pop bg-brand-soft text-brand"
+      label={`Listo en ${formatDuration(elapsed)}`}
+    >
+      <Icon name="done" className="size-4" />
+      Listo · <span className="tabular-nums">{formatDuration(elapsed)}</span>
     </Pill>
   ) : (
-    <Pill className="bg-brand-soft text-brand">
-      <span className="size-1.5 rounded-full bg-leaf" /> Abierto
+    <Pill
+      className={
+        elapsed >= SLOW_MS
+          ? 'border border-amber-300 bg-amber-50 text-amber-900'
+          : 'bg-sand text-muted'
+      }
+      label={`Tiempo abierto ${formatDuration(elapsed)}`}
+    >
+      <Icon name="clock" className="size-4" />
+      <span className="tabular-nums">{formatDuration(elapsed)}</span>
     </Pill>
   )
 
   const readyButton = (className: string, text: string) => (
     <button
       type="button"
-      className={`${SECONDARY_LINK} whitespace-nowrap ${className}`}
+      className={`${SECONDARY_LINK} relative z-10 px-3 text-sm whitespace-nowrap ${className}`}
       onClick={() => ready.mutate()}
     >
-      <Icon name="done" className="size-5" />
+      <Icon name="timer" className="size-5" />
+      {text}
+    </button>
+  )
+  const chargeButton = (className: string, text: string) => (
+    <button
+      type="button"
+      className={`${PRIMARY_LINK} relative z-10 px-3 text-lg whitespace-nowrap ${className}`}
+      onClick={onCharge}
+    >
+      <Icon name="cash" className="size-5" />
       {text}
     </button>
   )
 
   return (
     <li
-      className={`animate-enter flex flex-col gap-3 rounded-card border bg-white p-5 shadow-sm ${
-        isOpen ? 'border-leaf/60' : 'border-line'
-      } ${order.status === 'cancelled' ? 'opacity-70' : ''}`}
+      className={`animate-enter relative flex flex-col justify-between gap-4 rounded-card border border-line bg-white p-5 shadow-sm transition-colors sm:p-6 ${
+        canOpen ? 'has-[a:hover]:border-brand/40' : ''
+      } ${cancelled ? 'opacity-70' : ''}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-xl leading-tight font-semibold text-balance">
-            #{order.number} · {orderName(order)}
-          </h2>
-          <p className="text-xs text-muted">{formatTime(order.created_at, business)}</p>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-2xl leading-tight font-semibold tabular-nums">
+                #{order.number}
+              </h2>
+              <Pill
+                className={order.kind === 'here' ? 'bg-brand-soft text-brand' : 'bg-sand text-ink'}
+              >
+                {order.kind === 'here' ? 'Aquí' : 'Para llevar'}
+              </Pill>
+            </div>
+            <p className={`mt-0.5 font-medium break-words ${order.label ? '' : 'text-muted'}`}>
+              {order.label || 'Sin nombre'}
+            </p>
+          </div>
+          {timePill}
         </div>
-        {statusPill}
+
+        <ul
+          className={`flex flex-col gap-1.5 border-y border-line py-3 ${cancelled ? 'text-muted line-through' : ''}`}
+        >
+          {order.items.map((item, i) => (
+            // Las líneas de un pedido no cambian de lugar: la posición sirve de llave.
+            <li key={i} className="flex justify-between gap-3">
+              <span className="min-w-0">
+                <strong className="font-semibold tabular-nums">{item.quantity}</strong> {item.name}
+                {item.note && <span className="block text-xs text-muted">{item.note}</span>}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {money(item.quantity * item.unit_price_cents)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      {order.status !== 'cancelled' && (
-        <div
-          className={`flex items-center justify-between rounded-xl px-3 py-2 ${
-            !running
-              ? 'bg-sand text-muted'
-              : elapsed >= SLOW_MS
-                ? 'border border-amber-300 bg-amber-50 text-amber-900'
-                : 'bg-brand-soft text-brand'
-          }`}
-        >
-          <span className="flex items-center gap-2 text-xs">
-            <Icon name={running ? 'timer' : 'check'} className="size-5" />
-            {running ? 'Tiempo abierto' : 'Listo en'}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            Total
+            {cancelled ? (
+              <Pill className="bg-sand text-muted">No se cobró</Pill>
+            ) : (
+              order.payment_method && (
+                <Pill className="bg-sand text-ink">
+                  Pagado: {PAYMENT_NAMES[order.payment_method]}
+                </Pill>
+              )
+            )}
           </span>
-          <span className="font-display text-xl font-semibold text-ink tabular-nums">
-            {formatDuration(elapsed)}
-          </span>
+          <p
+            className={`font-display text-3xl font-bold tabular-nums ${cancelled ? 'text-muted line-through' : ''}`}
+          >
+            {money(order.total_cents)}
+          </p>
         </div>
-      )}
 
-      <p className="flex-1 text-pretty">
-        {order.items.map((item) => `${item.quantity} ${item.name}`).join(', ')}
-      </p>
-
-      <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
-        {order.status === 'cancelled' ? (
-          <Pill className="bg-sand text-muted">No se cobró</Pill>
-        ) : order.payment_method ? (
-          <Pill className="bg-sand text-ink">Pagado: {PAYMENT_NAMES[order.payment_method]}</Pill>
-        ) : (
-          <Pill className="bg-amber-50 text-amber-900">Por cobrar</Pill>
+        {canOpen && (
+          <>
+            <Link
+              to={order.id}
+              className="flex min-h-11 items-center justify-between border-t border-line pt-1 text-sm text-muted after:absolute after:inset-0 after:rounded-card hover:text-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-leaf"
+            >
+              Toca para ver detalles
+              <Icon name="chevron" className="size-5" />
+            </Link>
+            {!order.paid_at ? (
+              readyAt ? (
+                chargeButton('w-full', 'Cobrar y cerrar')
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  {readyButton('', 'Pedido listo')}
+                  {chargeButton('', 'Cobrar')}
+                </div>
+              )
+            ) : (
+              !readyAt && readyButton('w-full', 'Marcar listo')
+            )}
+          </>
         )}
-        <p
-          className={`font-display text-2xl font-bold tabular-nums ${
-            order.status === 'cancelled' ? 'text-muted line-through' : ''
-          }`}
-        >
-          {formatMoney(order.total_cents, business.currency)}
-        </p>
+        <ErrorNote error={ready.error} />
       </div>
-
-      {onCharge && isOpen && !order.paid_at && (
-        <div className="flex gap-2">
-          <Link
-            to={order.id}
-            className={`${SECONDARY_LINK} shrink-0 px-2.5`}
-            aria-label="Editar pedido"
-          >
-            <Icon name="edit" className="size-5" />
-          </Link>
-          {!readyAt && readyButton('shrink-0 px-2.5', 'Listo')}
-          {/* Junto a "Listo" no cabe el texto largo en un renglón. */}
-          <button
-            type="button"
-            className={`${PRIMARY_LINK} min-w-0 flex-1 px-3 whitespace-nowrap`}
-            onClick={onCharge}
-          >
-            {readyAt ? 'Cobrar y cerrar' : 'Cobrar'}
-          </button>
-        </div>
-      )}
-      {onCharge && isOpen && order.paid_at && !readyAt && readyButton('w-full', 'Marcar listo')}
-      <ErrorNote error={ready.error} />
     </li>
   )
 }
 
-export function Pill({ className, children }: { className: string; children: React.ReactNode }) {
+export function Pill({
+  className,
+  label,
+  children,
+}: {
+  className: string
+  /** Para lectores de pantalla, cuando el contenido es solo un ícono y un número. */
+  label?: string
+  children: React.ReactNode
+}) {
   return (
     <span
+      aria-label={label}
+      role={label ? 'img' : undefined}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${className}`}
     >
       {children}
