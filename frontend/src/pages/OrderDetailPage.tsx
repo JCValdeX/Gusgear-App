@@ -14,6 +14,7 @@ import {
   useOrderTiming,
 } from './RegisterPage.tsx'
 import type { Order } from '../api.ts'
+import { DigitalTicketDialog } from './DigitalTicket.tsx'
 import { PrintTicket, printTicket } from './Ticket.tsx'
 
 /** Detalle de un pedido: lo que lleva, cuánto es, y desde aquí se agrega, se marca listo o se
@@ -45,7 +46,9 @@ function OrderDetail({ order }: { order: Order }) {
   const navigate = useNavigate()
   const { readyAt, elapsed, ready } = useOrderTiming(order)
   const [charging, setCharging] = useState(false)
-  const preBill = useRef<HTMLDivElement>(null)
+  const [showingDigital, setShowingDigital] = useState(false)
+  // La pre-cuenta si falta cobrar; el ticket si ya se cobró.
+  const paper = useRef<HTMLDivElement>(null)
   const money = (cents: number) => formatMoney(cents, business.currency)
   const isOpen = order.status === 'open'
   const unpaid = isOpen && !order.paid_at
@@ -136,11 +139,31 @@ function OrderDetail({ order }: { order: Order }) {
               </Pill>
             )
           )}
+          {order.paid_at && (
+            <div className="grid gap-3 lg:grid-cols-2">
+              <button
+                type="button"
+                className={`${SECONDARY_LINK} px-3 whitespace-nowrap`}
+                onClick={() => setShowingDigital(true)}
+              >
+                <Icon name="qr" className="size-5" />
+                Ticket digital
+              </button>
+              <button
+                type="button"
+                className={`${SECONDARY_LINK} px-3 whitespace-nowrap`}
+                onClick={() => printTicket(paper.current)}
+              >
+                <Icon name="print" className="size-5" />
+                Imprimir
+              </button>
+            </div>
+          )}
           {unpaid && (
             <button
               type="button"
               className={`${SECONDARY_LINK} w-full`}
-              onClick={() => printTicket(preBill.current)}
+              onClick={() => printTicket(paper.current)}
             >
               <Icon name="receipt" className="size-5" />
               Pre-cuenta
@@ -160,8 +183,16 @@ function OrderDetail({ order }: { order: Order }) {
       </div>
 
       {/* Solo un ticket montado a la vez: al cobrar, la ventana trae el suyo. */}
-      {unpaid && !charging && (
-        <PrintTicket ref={preBill} order={order} business={business} kind="cuenta" />
+      {order.status !== 'cancelled' && !charging && (
+        <PrintTicket
+          ref={paper}
+          order={order}
+          business={business}
+          kind={order.paid_at ? 'ticket' : 'cuenta'}
+        />
+      )}
+      {showingDigital && (
+        <DigitalTicketDialog order={order} onDone={() => setShowingDigital(false)} />
       )}
       {charging && (
         <ChargeDialog

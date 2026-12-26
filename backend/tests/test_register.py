@@ -421,3 +421,63 @@ def test_huge_total_gets_a_clear_message(caja, ana, url):
     )
     assert response.status_code == 422
     assert "un millón" in response.json()["detail"]
+
+
+# Ticket digital
+
+
+def paid_order(client, url, menu, cash=10000):
+    open_register(client, url)
+    order = new_order(
+        client, url, [{"product_id": menu["pastor"], "quantity": 3, "note": "sin cebolla"}]
+    )
+    body = {"method": "cash", "cash_received_cents": cash, "close": True}
+    assert client.post(f"{url}/orders/{order['id']}/pay", json=body).status_code == 200
+    return order
+
+
+def test_customer_sees_ticket_without_account(caja, url, menu, client):
+    order = paid_order(caja, url, menu)
+    link = caja.post(f"{url}/orders/{order['id']}/ticket-link")
+    assert link.status_code == 200
+    token = link.json()["url"].rsplit("/t/", 1)[1]
+    assert len(token) >= 20
+    # El mismo enlace cada vez, para volver a mostrar el QR.
+    assert caja.post(f"{url}/orders/{order['id']}/ticket-link").json() == link.json()
+
+    ticket = client.get(f"/api/tickets/{token}")
+    assert ticket.status_code == 200
+    data = ticket.json()
+    assert data["business_name"] == "Tacos Ana"
+    assert data["number"] == order["number"]
+    assert data["total_cents"] == 7500
+    assert data["cash_received_cents"] == 10000
+    assert data["items"] == [
+        {"name": "Taco al pastor", "unit_price_cents": 2500, "quantity": 3, "note": "sin cebolla"}
+    ]
+    # Nada interno: ni ids del pedido, del negocio ni de productos.
+    assert "id" not in data and "business_id" not in data
+    assert "product_id" not in data["items"][0]
+
+
+def test_no_link_before_paying(caja, url, menu):
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+    assert caja.post(f"{url}/orders/{order['id']}/ticket-link").status_code == 409
+
+
+def test_unknown_ticket_is_not_found(client):
+    assert client.get("/api/tickets/no-existe-este-ticket-123").status_code == 404
+
+
+def test_other_business_cannot_make_link(caja, url, menu, add_user, add_business, login):
+    order = paid_order(caja, url, menu)
+    other = add_business("Cafe", {add_user("beto@test.com"): Role.owner})
+    beto = login("beto@test.com")
+    response = beto.post(f"/api/businesses/{other.id}/orders/{order['id']}/ticket-link")
+    assert response.status_code == 404
+
+
+def test_ticket_link_needs_login(caja, url, menu, client):
+    order = paid_order(caja, url, menu)
+    assert client.post(f"{url}/orders/{order['id']}/ticket-link").status_code == 401

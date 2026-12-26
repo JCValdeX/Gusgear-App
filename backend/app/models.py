@@ -313,6 +313,9 @@ class Order(Base):
     paid_at: Mapped[datetime | None]
     # Con cuánto pagó en efectivo, para saber el cambio.
     cash_received_cents: Mapped[int | None]
+    # Clave secreta del ticket digital (/t/<clave>). Se crea la primera vez que se pide; se
+    # guarda tal cual para poder volver a mostrar el mismo QR. Solo deja ver ese ticket.
+    ticket_token: Mapped[str | None] = mapped_column(String(32), unique=True)
 
     items: Mapped[list["OrderItem"]] = relationship(
         cascade="all, delete-orphan", order_by="OrderItem.position"

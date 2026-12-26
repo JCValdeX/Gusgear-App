@@ -21,6 +21,7 @@ import {
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
+import { DigitalTicketPanel } from './DigitalTicket.tsx'
 import { capitalize, PrintTicket, printTicket } from './Ticket.tsx'
 
 export const registerKey = (businessId: string) => [...businessKey(businessId), 'register']
@@ -372,7 +373,8 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   const money = (cents: number) => formatMoney(cents, business.currency)
   const { readyAt, elapsed, ready } = useOrderTiming(order)
   // En la caja se toca para ver el pedido; en el historial solo se ve.
-  const canOpen = !!onCharge && isOpen
+  // Cerrado también se abre, para volver a dar el ticket; cancelado no tiene ticket.
+  const canOpen = !!onCharge && !cancelled
   const timePill = <OrderTimePill order={order} readyAt={readyAt} elapsed={elapsed} />
 
   const readyButton = (className: string, text: string) => (
@@ -452,10 +454,10 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
               to={order.id}
               className="flex min-h-11 items-center justify-between border-t border-line pt-1 text-sm text-muted after:absolute after:inset-0 after:rounded-card hover:text-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-leaf"
             >
-              Toca para ver detalles
+              {isOpen ? 'Toca para ver detalles' : 'Toca para ver el ticket'}
               <Icon name="chevron" className="size-5" />
             </Link>
-            {!order.paid_at ? (
+            {!isOpen ? null : !order.paid_at ? (
               readyAt ? (
                 chargeButton('w-full', 'Cobrar y cerrar')
               ) : (
@@ -525,6 +527,7 @@ export function ChargeDialog({
   const ticket = useRef<HTMLDivElement>(null)
   // Ya cobrado: la ventana cambia a "Cobrado" y pregunta cómo quiere su ticket.
   const [paidOrder, setPaidOrder] = useState<Order | null>(null)
+  const [digital, setDigital] = useState(false)
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [received, setReceived] = useState('')
   const money = (cents: number) => formatMoney(cents, business.currency)
@@ -565,11 +568,20 @@ export function ChargeDialog({
     <dialog
       ref={dialog}
       onClose={() => afterDialogExit(() => onDone(paid.current))}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 shadow-xl"
+      className={`m-auto w-[calc(100%-2rem)] rounded-card bg-white p-0 shadow-xl ${
+        digital ? 'max-w-2xl' : 'max-w-md'
+      }`}
     >
-      {paidOrder ? (
+      {paidOrder && digital ? (
+        <DigitalTicketPanel order={paidOrder} onClose={close} />
+      ) : paidOrder ? (
         <>
-          <Paid order={paidOrder} onPrint={print} onDone={close} />
+          <Paid
+            order={paidOrder}
+            onDigital={() => setDigital(true)}
+            onPrint={print}
+            onDone={close}
+          />
           <PrintTicket ref={ticket} order={paidOrder} business={business} kind="ticket" />
         </>
       ) : (
@@ -689,10 +701,12 @@ export function ChargeDialog({
 /** Ya se cobró: lo que se cobró, el cambio a la vista, y cómo quiere su ticket. */
 function Paid({
   order,
+  onDigital,
   onPrint,
   onDone,
 }: {
   order: Order
+  onDigital: () => void
   onPrint: () => void
   onDone: () => void
 }) {
@@ -728,6 +742,13 @@ function Paid({
 
       <div className="space-y-3 border-t border-line pt-5">
         <h3 className="text-center font-display text-lg font-semibold">¿Cómo quiere su ticket?</h3>
+        <TicketChoice
+          icon="qr"
+          title="Digital"
+          text="Escanea un código QR"
+          tinted
+          onClick={onDigital}
+        />
         <TicketChoice icon="print" title="Impreso" text="Ticket en papel" onClick={onPrint} />
         <TicketChoice
           primary
@@ -746,12 +767,14 @@ function TicketChoice({
   title,
   text,
   primary = false,
+  tinted = false,
   onClick,
 }: {
   icon: IconName
   title: string
   text: string
   primary?: boolean
+  tinted?: boolean
   onClick: () => void
 }) {
   return (
@@ -766,7 +789,7 @@ function TicketChoice({
     >
       <span
         className={`grid size-11 shrink-0 place-items-center rounded-xl ${
-          primary ? 'bg-white/15' : 'bg-sand'
+          primary ? 'bg-white/15' : tinted ? 'bg-brand-soft text-brand' : 'bg-sand'
         }`}
       >
         <Icon name={icon} className="size-5" />

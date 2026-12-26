@@ -390,6 +390,13 @@ const ICONS = {
   bank: <path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4Z" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
   forward: <path d="M5 12h14M13 6l6 6-6 6" />,
+  qr: (
+    <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z" />
+  ),
+  copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
+  whatsapp: (
+    <path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3 3zM9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" />
+  ),
   print: (
     <path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" />
   ),

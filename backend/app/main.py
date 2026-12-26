@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.frontend import serve_frontend
-from app.routers import admin, auth, businesses, dashboard, menu, register, reports
+from app.routers import admin, auth, businesses, dashboard, menu, register, reports, tickets
 
 app = FastAPI(
     title="GusgearApp", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json"
@@ -32,6 +32,7 @@ app.include_router(dashboard.router)
 app.include_router(reports.owner_router)
 app.include_router(reports.admin_router)
 app.include_router(admin.router)
+app.include_router(tickets.router)
 
 
 @app.get("/api/health", include_in_schema=False)
