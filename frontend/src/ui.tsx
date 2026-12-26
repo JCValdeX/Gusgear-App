@@ -392,6 +392,8 @@ const ICONS = {
   minus: <path d="M5 12h14" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
+  clock: <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2" />,
   // save, userPlus y send vienen de Lucide (licencia ISC).
   save: (
     <>
