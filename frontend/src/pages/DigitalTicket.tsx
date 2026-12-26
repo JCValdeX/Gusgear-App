@@ -59,8 +59,8 @@ export function DigitalTicketPanel({ order, onClose }: { order: Order; onClose: 
   }
 
   return (
-    <div className="animate-enter space-y-5 p-6 sm:p-8">
-      <header className="flex items-start justify-between gap-3 border-b border-line pb-5">
+    <div className="animate-enter space-y-4 p-5 sm:space-y-5 sm:p-8">
+      <header className="flex items-start justify-between gap-3 border-b border-line pb-4 sm:pb-5">
         <div>
           <p className="text-sm text-muted tabular-nums">
             Ticket #{order.number} · {formatMoney(order.total_cents, business.currency)}
@@ -78,8 +78,8 @@ export function DigitalTicketPanel({ order, onClose }: { order: Order; onClose: 
       </header>
 
       <ErrorNote error={link.error} />
-      <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
-        <div className="mx-auto grid size-56 place-items-center rounded-card border border-line bg-white p-4">
+      <div className="grid items-center gap-4 sm:gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="mx-auto grid size-44 place-items-center rounded-card border border-line bg-white p-3 sm:size-56 sm:p-4">
           {url ? (
             <QrCode text={url} className="size-full text-ink" />
           ) : (
@@ -87,7 +87,7 @@ export function DigitalTicketPanel({ order, onClose }: { order: Order; onClose: 
           )}
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <form
             className="space-y-3"
             onSubmit={(event) => {
@@ -110,7 +110,7 @@ export function DigitalTicketPanel({ order, onClose }: { order: Order; onClose: 
                 placeholder="55 1234 5678"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                className="min-h-12 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-lg tabular-nums focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/25"
+                className="min-h-12 w-full min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-lg tabular-nums focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/25"
               />
             </div>
             {digits.length > 0 && digits.length !== 10 && (
