@@ -11,6 +11,7 @@ import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { CashCutDetailPage, CashCutsPage, CloseRegisterPage } from './pages/CashCutPages.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
+import { OrderDetailPage } from './pages/OrderDetailPage.tsx'
 import { OrderPage } from './pages/OrderPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 import { MenuImportPage } from './pages/MenuImportPage.tsx'
@@ -60,7 +61,8 @@ function SignedIn() {
         <Route path="caja/cerrar" element={<CloseRegisterPage />} />
         <Route path="caja/cortes" element={<CashCutsPage />} />
         <Route path="caja/cortes/:cutId" element={<CashCutDetailPage />} />
-        <Route path="caja/:orderId" element={<OrderPage />} />
+        <Route path="caja/:orderId" element={<OrderDetailPage />} />
+        <Route path="caja/:orderId/editar" element={<OrderPage />} />
         <Route path="menu" element={<MenuPage />} />
         <Route path="menu/nuevo" element={<ProductPage />} />
         <Route path="menu/categorias" element={<CategoriesPage />} />

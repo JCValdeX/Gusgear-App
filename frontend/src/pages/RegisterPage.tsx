@@ -277,14 +277,11 @@ function OrdersList({ register }: { register: Register }) {
   )
 }
 
-/** Tarjeta de un pedido. Sin onCharge solo se ve, como en el historial. */
-export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => void }) {
+/** Cronómetro del pedido y el botón de "listo", que comparten la tarjeta y el detalle. */
+export function useOrderTiming(order: Order) {
   const business = useBusiness()
   const refresh = useRefreshRegister(business.id)
   const now = useNow()
-  const isOpen = order.status === 'open'
-  const cancelled = order.status === 'cancelled'
-  const money = (cents: number) => formatMoney(cents, business.currency)
   // "Listo" se ve al instante, sin esperar al servidor; si falla, se regresa.
   const [readyNow, setReadyNow] = useState<string | null>(null)
   const ready = useMutation({
@@ -297,34 +294,86 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
   // El cronómetro mide cuánto tardó en estar listo, aunque todavía no se cobre.
   const stoppedAt = readyAt ?? order.closed_at
   const elapsed = (stoppedAt ? Date.parse(stoppedAt) : now) - Date.parse(order.created_at)
-  // En la caja se toca para ver el pedido; en el historial solo se ve.
-  const canOpen = !!onCharge && isOpen
+  return { readyAt, elapsed, ready }
+}
 
-  const timePill = !isOpen ? (
-    <Pill className="bg-sand text-muted">
-      {order.status === 'closed' ? 'Cerrado' : 'Cancelado'}
-    </Pill>
-  ) : readyAt ? (
+export function OrderTimePill({
+  order,
+  readyAt,
+  elapsed,
+  className = '',
+}: {
+  order: Order
+  readyAt: string | null
+  elapsed: number
+  className?: string
+}) {
+  if (order.status !== 'open') {
+    return (
+      <Pill className={`bg-sand text-muted ${className}`}>
+        {order.status === 'closed' ? 'Cerrado' : 'Cancelado'}
+      </Pill>
+    )
+  }
+  if (readyAt) {
+    return (
+      <Pill
+        className={`animate-pop bg-brand-soft text-brand ${className}`}
+        label={`Listo en ${formatDuration(elapsed)}`}
+      >
+        <Icon name="done" className="size-4" />
+        Listo · <span className="tabular-nums">{formatDuration(elapsed)}</span>
+      </Pill>
+    )
+  }
+  return (
     <Pill
-      className="animate-pop bg-brand-soft text-brand"
-      label={`Listo en ${formatDuration(elapsed)}`}
-    >
-      <Icon name="done" className="size-4" />
-      Listo · <span className="tabular-nums">{formatDuration(elapsed)}</span>
-    </Pill>
-  ) : (
-    <Pill
-      className={
+      className={`${
         elapsed >= SLOW_MS
           ? 'border border-amber-300 bg-amber-50 text-amber-900'
           : 'bg-sand text-muted'
-      }
+      } ${className}`}
       label={`Tiempo abierto ${formatDuration(elapsed)}`}
     >
       <Icon name="clock" className="size-4" />
       <span className="tabular-nums">{formatDuration(elapsed)}</span>
     </Pill>
   )
+}
+
+/** Renglones de productos de un pedido: cantidad, nombre, nota y precio. */
+export function OrderLines({ order, className = '' }: { order: Order; className?: string }) {
+  const business = useBusiness()
+  return (
+    <ul
+      className={`flex flex-col gap-1.5 ${order.status === 'cancelled' ? 'text-muted line-through' : ''} ${className}`}
+    >
+      {order.items.map((item, i) => (
+        // Las líneas de un pedido no cambian de lugar: la posición sirve de llave.
+        <li key={i} className="flex justify-between gap-3">
+          <span className="min-w-0">
+            <strong className="font-semibold tabular-nums">{item.quantity}</strong> {item.name}
+            {item.note && <span className="block text-xs text-muted">{item.note}</span>}
+          </span>
+          <span className="shrink-0 tabular-nums">
+            {formatMoney(item.quantity * item.unit_price_cents, business.currency)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Tarjeta de un pedido. Sin onCharge solo se ve, como en el historial. */
+export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => void }) {
+  const business = useBusiness()
+  const isOpen = order.status === 'open'
+  const cancelled = order.status === 'cancelled'
+  const money = (cents: number) => formatMoney(cents, business.currency)
+  const { readyAt, elapsed, ready } = useOrderTiming(order)
+  // En la caja se toca para ver el pedido; en el historial solo se ve.
+  const canOpen = !!onCharge && isOpen
+  const timePill = <OrderTimePill order={order} readyAt={readyAt} elapsed={elapsed} />
 
   const readyButton = (className: string, text: string) => (
     <button
@@ -373,22 +422,7 @@ export function OrderCard({ order, onCharge }: { order: Order; onCharge?: () => 
           {timePill}
         </div>
 
-        <ul
-          className={`flex flex-col gap-1.5 border-y border-line py-3 ${cancelled ? 'text-muted line-through' : ''}`}
-        >
-          {order.items.map((item, i) => (
-            // Las líneas de un pedido no cambian de lugar: la posición sirve de llave.
-            <li key={i} className="flex justify-between gap-3">
-              <span className="min-w-0">
-                <strong className="font-semibold tabular-nums">{item.quantity}</strong> {item.name}
-                {item.note && <span className="block text-xs text-muted">{item.note}</span>}
-              </span>
-              <span className="shrink-0 tabular-nums">
-                {money(item.quantity * item.unit_price_cents)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <OrderLines order={order} className="border-y border-line py-3" />
       </div>
 
       <div className="flex flex-col gap-3">
