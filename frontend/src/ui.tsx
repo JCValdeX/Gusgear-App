@@ -389,6 +389,11 @@ const ICONS = {
   ),
   bank: <path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4Z" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
+  forward: <path d="M5 12h14M13 6l6 6-6 6" />,
+  print: (
+    <path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" />
+  ),
+  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h4" />,
   minus: <path d="M5 12h14" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,

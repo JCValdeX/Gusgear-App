@@ -9,7 +9,6 @@ import {
   type PaymentMethod,
   type Register,
 } from '../api.ts'
-import { toast } from 'sonner'
 import {
   ErrorNote,
   Icon,
@@ -22,6 +21,7 @@ import {
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
+import { capitalize, PrintTicket, printTicket } from './Ticket.tsx'
 
 export const registerKey = (businessId: string) => [...businessKey(businessId), 'register']
 export const ordersKey = (businessId: string) => [...businessKey(businessId), 'orders']
@@ -522,6 +522,9 @@ export function ChargeDialog({
   const refresh = useRefreshRegister(business.id)
   const dialog = useRef<HTMLDialogElement>(null)
   const paid = useRef(false)
+  const ticket = useRef<HTMLDivElement>(null)
+  // Ya cobrado: la ventana cambia a "Cobrado" y pregunta cómo quiere su ticket.
+  const [paidOrder, setPaidOrder] = useState<Order | null>(null)
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [received, setReceived] = useState('')
   const money = (cents: number) => formatMoney(cents, business.currency)
@@ -539,25 +542,24 @@ export function ChargeDialog({
       if (method === 'cash' && received.trim() !== '' && receivedCents === null) {
         throw new Error('Escribe con cuánto paga usando números, por ejemplo 200')
       }
-      return api('POST', `/businesses/${business.id}/orders/${order.id}/pay`, {
+      return api<Order>('POST', `/businesses/${business.id}/orders/${order.id}/pay`, {
         method,
         cash_received_cents: method === 'cash' ? receivedCents : null,
         close: closeAfter,
       })
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
       refresh()
-      // Confirmación que no estorba: se va sola y deja ver el cambio que hay que dar.
-      toast.success(`Pedido #${order.number} cobrado`, {
-        description:
-          method === 'cash' && change !== null && change > 0
-            ? `Cambio: ${money(change)}`
-            : `${money(order.total_cents)} · ${PAYMENT_NAMES[method]}`,
-      })
       paid.current = true
-      dialog.current?.close()
+      setPaidOrder(saved)
     },
   })
+  const close = () => dialog.current?.close()
+  const print = () => {
+    // Ya impreso (o cancelada la impresión), de vuelta a la caja.
+    window.addEventListener('afterprint', close, { once: true })
+    printTicket(ticket.current)
+  }
 
   return (
     <dialog
@@ -565,114 +567,215 @@ export function ChargeDialog({
       onClose={() => afterDialogExit(() => onDone(paid.current))}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 shadow-xl"
     >
-      <form
-        method="dialog"
-        className="space-y-5 p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          pay.mutate()
-        }}
-      >
-        <header className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm text-muted">
-              {orderName(order)} · Pedido #{order.number}
-            </p>
-            <h2 className="font-display text-xl font-semibold">Total a cobrar</h2>
-          </div>
-          <button
-            type="button"
-            aria-label="Cerrar"
-            className="grid size-11 place-items-center rounded-full hover:bg-sand"
-            onClick={() => dialog.current?.close()}
-          >
-            <Icon name="close" className="size-5" />
-          </button>
-        </header>
+      {paidOrder ? (
+        <>
+          <Paid order={paidOrder} onPrint={print} onDone={close} />
+          <PrintTicket ref={ticket} order={paidOrder} business={business} kind="ticket" />
+        </>
+      ) : (
+        <form
+          method="dialog"
+          className="space-y-5 p-6"
+          onSubmit={(event) => {
+            event.preventDefault()
+            pay.mutate()
+          }}
+        >
+          <header className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-muted">
+                {orderName(order)} · Pedido #{order.number}
+              </p>
+              <h2 className="font-display text-xl font-semibold">Total a cobrar</h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Cerrar"
+              className="grid size-11 place-items-center rounded-full hover:bg-sand"
+              onClick={() => dialog.current?.close()}
+            >
+              <Icon name="close" className="size-5" />
+            </button>
+          </header>
 
-        <p className="rounded-xl bg-sand py-5 text-center font-display text-4xl font-bold tabular-nums">
-          {money(order.total_cents)}
-        </p>
+          <p className="rounded-xl bg-sand py-5 text-center font-display text-4xl font-bold tabular-nums">
+            {money(order.total_cents)}
+          </p>
 
-        <fieldset>
-          <legend className="text-sm font-medium">Forma de pago</legend>
-          <div className="mt-1.5 grid grid-cols-3 gap-2">
-            {METHODS.map((m) => (
-              <label
-                key={m.id}
-                className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium has-focus-visible:outline-2 has-focus-visible:outline-leaf ${
-                  method === m.id
-                    ? 'border-leaf bg-brand-soft text-brand'
-                    : 'border-line hover:bg-sand'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="method"
-                  value={m.id}
-                  checked={method === m.id}
-                  onChange={() => setMethod(m.id)}
-                  className="sr-only"
-                />
-                <Icon name={m.icon} className="size-5" />
-                {m.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {method === 'cash' && (
-          <div className="space-y-3">
-            <MoneyInput
-              label="¿Con cuánto paga?"
-              value={received}
-              onChange={setReceived}
-              autoFocus
-            />
-            <div className="grid grid-cols-3 gap-2">
-              {quickAmounts(order.total_cents).map((cents) => (
-                <button
-                  key={cents}
-                  type="button"
-                  onClick={() => setReceived((cents / 100).toFixed(2))}
-                  className={`min-h-12 rounded-xl border font-semibold tabular-nums ${
-                    receivedCents === cents
+          <fieldset>
+            <legend className="text-sm font-medium">Forma de pago</legend>
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
+              {METHODS.map((m) => (
+                <label
+                  key={m.id}
+                  className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium has-focus-visible:outline-2 has-focus-visible:outline-leaf ${
+                    method === m.id
                       ? 'border-leaf bg-brand-soft text-brand'
-                      : 'border-line bg-sand hover:bg-line/50'
+                      : 'border-line hover:bg-sand'
                   }`}
                 >
-                  {money(cents).replace(/\.00$/, '')}
-                </button>
+                  <input
+                    type="radio"
+                    name="method"
+                    value={m.id}
+                    checked={method === m.id}
+                    onChange={() => setMethod(m.id)}
+                    className="sr-only"
+                  />
+                  <Icon name={m.icon} className="size-5" />
+                  {m.label}
+                </label>
               ))}
             </div>
-            {change !== null && (
-              <p
-                aria-live="polite"
-                className={`animate-enter flex items-center justify-between rounded-xl border px-4 py-3 font-semibold ${
-                  shortCash
-                    ? 'border-amber-300 bg-amber-50 text-amber-900'
-                    : 'border-leaf/50 bg-brand-soft text-brand'
-                }`}
-              >
-                {shortCash ? 'Falta:' : 'Cambio:'}
-                <span className="font-display text-2xl tabular-nums">
-                  {money(Math.abs(change))}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
+          </fieldset>
 
-        <ErrorNote error={pay.error} />
-        <button
-          type="submit"
-          className={`${PRIMARY_LINK} w-full disabled:opacity-60`}
-          disabled={pay.isPending || shortCash}
-        >
-          <Icon name="check" className="size-5" />
-          {pay.isPending ? 'Cobrando…' : 'Confirmar pago'}
-        </button>
-      </form>
+          {method === 'cash' && (
+            <div className="space-y-3">
+              <MoneyInput
+                label="¿Con cuánto paga?"
+                value={received}
+                onChange={setReceived}
+                autoFocus
+              />
+              <div className="grid grid-cols-3 gap-2">
+                {quickAmounts(order.total_cents).map((cents) => (
+                  <button
+                    key={cents}
+                    type="button"
+                    onClick={() => setReceived((cents / 100).toFixed(2))}
+                    className={`min-h-12 rounded-xl border font-semibold tabular-nums ${
+                      receivedCents === cents
+                        ? 'border-leaf bg-brand-soft text-brand'
+                        : 'border-line bg-sand hover:bg-line/50'
+                    }`}
+                  >
+                    {money(cents).replace(/\.00$/, '')}
+                  </button>
+                ))}
+              </div>
+              {change !== null && (
+                <p
+                  aria-live="polite"
+                  className={`animate-enter flex items-center justify-between rounded-xl border px-4 py-3 font-semibold ${
+                    shortCash
+                      ? 'border-amber-300 bg-amber-50 text-amber-900'
+                      : 'border-leaf/50 bg-brand-soft text-brand'
+                  }`}
+                >
+                  {shortCash ? 'Falta:' : 'Cambio:'}
+                  <span className="font-display text-2xl tabular-nums">
+                    {money(Math.abs(change))}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
+
+          <ErrorNote error={pay.error} />
+          <button
+            type="submit"
+            className={`${PRIMARY_LINK} w-full disabled:opacity-60`}
+            disabled={pay.isPending || shortCash}
+          >
+            <Icon name="check" className="size-5" />
+            {pay.isPending ? 'Cobrando…' : 'Confirmar pago'}
+          </button>
+        </form>
+      )}
     </dialog>
+  )
+}
+
+/** Ya se cobró: lo que se cobró, el cambio a la vista, y cómo quiere su ticket. */
+function Paid({
+  order,
+  onPrint,
+  onDone,
+}: {
+  order: Order
+  onPrint: () => void
+  onDone: () => void
+}) {
+  const business = useBusiness()
+  const money = (cents: number) => formatMoney(cents, business.currency)
+  const received = order.payment_method === 'cash' ? order.cash_received_cents : null
+  const change = received === null ? 0 : received - order.total_cents
+
+  return (
+    <div className="animate-enter space-y-6 p-6 sm:p-8">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <span className="animate-pop grid size-16 place-items-center rounded-full bg-brand-soft">
+          <span className="grid size-9 place-items-center rounded-full bg-brand text-white">
+            <Icon name="done" className="size-5" />
+          </span>
+        </span>
+        <h2 className="font-display text-4xl font-bold">Cobrado</h2>
+        <p className="font-semibold tabular-nums">
+          Pedido #{order.number} · {money(order.total_cents)}
+        </p>
+        {order.payment_method && (
+          <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-muted tabular-nums">
+            {capitalize(PAYMENT_NAMES[order.payment_method])}
+            {received !== null && <> · Recibió {money(received)}</>}
+            {change > 0 && (
+              <span className="rounded-lg bg-brand-soft px-2 py-1 font-semibold text-brand">
+                Cambio {money(change)}
+              </span>
+            )}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-3 border-t border-line pt-5">
+        <h3 className="text-center font-display text-lg font-semibold">¿Cómo quiere su ticket?</h3>
+        <TicketChoice icon="print" title="Impreso" text="Ticket en papel" onClick={onPrint} />
+        <TicketChoice
+          primary
+          icon="done"
+          title="Sin ticket"
+          text="Regresar rápido a la caja"
+          onClick={onDone}
+        />
+      </div>
+    </div>
+  )
+}
+
+function TicketChoice({
+  icon,
+  title,
+  text,
+  primary = false,
+  onClick,
+}: {
+  icon: IconName
+  title: string
+  text: string
+  primary?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      // La opción más rápida queda lista para Enter.
+      autoFocus={primary}
+      onClick={onClick}
+      className={`flex min-h-18 w-full items-center gap-4 rounded-xl p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${
+        primary ? 'bg-brand text-white hover:bg-brand/90' : 'border border-line hover:bg-sand'
+      }`}
+    >
+      <span
+        className={`grid size-11 shrink-0 place-items-center rounded-xl ${
+          primary ? 'bg-white/15' : 'bg-sand'
+        }`}
+      >
+        <Icon name={icon} className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        <span className={`block text-sm ${primary ? 'text-white/85' : 'text-muted'}`}>{text}</span>
+      </span>
+      <Icon name={primary ? 'forward' : 'chevron'} className="size-5 shrink-0" />
+    </button>
   )
 }
