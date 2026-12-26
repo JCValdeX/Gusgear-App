@@ -44,7 +44,11 @@ createRoot(document.getElementById('root')!).render(
             borderColor: 'var(--color-line)',
             color: 'var(--color-ink)',
           },
-          classNames: { description: '!text-muted', icon: '!text-leaf' },
+          classNames: {
+            description: '!text-muted',
+            icon: '!text-leaf',
+            actionButton: '!bg-brand !text-white',
+          },
         }}
       />
     </QueryClientProvider>

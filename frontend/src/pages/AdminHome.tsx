@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api, REPORT_KINDS, type AdminBusiness, type AdminReport, type Me } from '../api.ts'
 import { ErrorNote, Icon, isExpired, Loading } from '../ui.tsx'
 import { ADMIN_KEY } from './AdminPage.tsx'
+import { VersionSection } from './SettingsPage.tsx'
 
 const DAY = 24 * 60 * 60 * 1000
 const PRIMARY =
@@ -44,6 +45,7 @@ export function AdminHome({ me }: { me: Me }) {
       <ErrorNote error={businesses.error} />
       {businesses.isPending && <Loading shape="dashboard" />}
       {businesses.data && <Summary businesses={businesses.data} />}
+      <VersionSection />
     </>
   )
 }

@@ -5,6 +5,7 @@ import { ME_KEY } from '../session.ts'
 import { ErrorNote, Icon, Input, Select } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { ReportsSection } from './ReportsPages.tsx'
+import { VERSIONS } from '../versions.ts'
 import { PRIMARY_BUTTON, SettingsCard, TeamSection } from './TeamPage.tsx'
 
 const TIMEZONES: Record<string, string> = {
@@ -135,6 +136,55 @@ export function SettingsSection({ me }: { me: Me }) {
       <BusinessForm />
       <TeamSection me={me} />
       <ReportsSection />
+      <VersionSection />
     </div>
+  )
+}
+
+function formatReleaseDate(date: string) {
+  return new Date(`${date}T12:00:00`).toLocaleDateString('es-MX', { dateStyle: 'long' })
+}
+
+/** Qué versión de Gusgear está abierta y qué trae de nuevo. */
+export function VersionSection() {
+  const [current, ...older] = VERSIONS
+  return (
+    <SettingsCard
+      title="Versión"
+      subtitle={`Gusgear ${current.version} · publicada el ${formatReleaseDate(current.date)}`}
+    >
+      <div className="space-y-2">
+        <h3 className="font-semibold">Qué hay de nuevo</h3>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {current.changes.map((change) => (
+            <li key={change}>{change}</li>
+          ))}
+        </ul>
+      </div>
+      {older.length > 0 && (
+        <details className="group text-sm">
+          <summary className="cursor-pointer font-medium text-muted hover:text-ink">
+            Versiones anteriores
+          </summary>
+          <div className="mt-3 space-y-4">
+            {older.map((release) => (
+              <div key={release.version} className="space-y-1">
+                <p className="font-semibold">
+                  {release.version}{' '}
+                  <span className="font-normal text-muted">
+                    · {formatReleaseDate(release.date)}
+                  </span>
+                </p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {release.changes.map((change) => (
+                    <li key={change}>{change}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </SettingsCard>
   )
 }

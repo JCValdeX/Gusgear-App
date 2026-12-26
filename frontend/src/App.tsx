@@ -11,6 +11,7 @@ import { Layout } from './pages/Layout.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { CashCutDetailPage, CashCutsPage, CloseRegisterPage } from './pages/CashCutPages.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
+import { useUpdateNotice } from './updates.ts'
 import { TicketPage } from './pages/TicketPage.tsx'
 import { OrderDetailPage } from './pages/OrderDetailPage.tsx'
 import { OrderPage } from './pages/OrderPage.tsx'
@@ -36,6 +37,7 @@ export function App() {
 }
 
 function SignedIn() {
+  useUpdateNotice()
   const { data: me, error } = useMe()
   if (me === null) return <LoginPage />
   if (!me) {
