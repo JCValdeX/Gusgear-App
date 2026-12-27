@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
@@ -9,7 +9,15 @@ import {
   type CashCuts,
   type OpenCashSummary,
 } from '../api.ts'
-import { ErrorNote, Icon, FilterTabs, Loading, MonthToggle, formatMoney } from '../ui.tsx'
+import {
+  ConfirmDialog,
+  ErrorNote,
+  Icon,
+  FilterTabs,
+  Loading,
+  MonthToggle,
+  formatMoney,
+} from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
@@ -380,10 +388,20 @@ export function CashCutDetailPage() {
   const business = useBusiness()
   const money = (cents: number) => formatMoney(cents, business.currency)
   const [filter, setFilter] = useState<Filter>('all')
+  const [confirming, setConfirming] = useState(false)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const detail = useQuery({
     queryKey: [...businessKey(business.id), 'cash-cuts', cutId],
     queryFn: () => api<CashCutDetail>('GET', `/businesses/${business.id}/cash-cuts/${cutId}`),
+  })
+  const remove = useMutation({
+    mutationFn: () => api('DELETE', `/businesses/${business.id}/cash-cuts/${cutId}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...businessKey(business.id), 'cash-cuts'] })
+      void navigate('..', { relative: 'path' })
+    },
   })
 
   if (detail.error) return <ErrorNote error={detail.error} />
@@ -414,7 +432,32 @@ export function CashCutDetailPage() {
         ]
           .filter(Boolean)
           .join(' · ')}
+        action={
+          // Solo el dueño, y solo un corte sin ventas (uno abierto por error).
+          business.role === 'owner' &&
+          cut.orders_count === 0 && (
+            <button
+              type="button"
+              className={`${SECONDARY_LINK} hover:text-red-800`}
+              onClick={() => setConfirming(true)}
+            >
+              <Icon name="trash" className="size-5" />
+              Borrar corte
+            </button>
+          )
+        }
       />
+      {confirming && (
+        <ConfirmDialog
+          title="¿Borrar este corte?"
+          message="No tuvo ventas. Se quita del historial junto con sus pedidos cancelados."
+          confirmLabel="Sí, borrar"
+          busy={remove.isPending}
+          onConfirm={() => remove.mutate(undefined, { onSettled: () => setConfirming(false) })}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+      <ErrorNote error={remove.error} />
 
       <section className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="rounded-xl bg-sand px-4 py-2">

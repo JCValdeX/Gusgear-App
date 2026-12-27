@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
 from app.db import Db
-from app.deps import BusinessAccess, ManagerAccess, StaffAccess
+from app.deps import BusinessAccess, ManagerAccess, OwnerAccess, StaffAccess
 from app.models import (
     Business,
     CashSession,
@@ -431,3 +431,26 @@ def get_cash_cut(cut_id: uuid.UUID, access: ManagerAccess, db: Db) -> CashCutDet
         cut=cut_out(session, summarize(db, [session])[session.id]),
         orders=session_orders(db, session),
     )
+
+
+@router.delete("/cash-cuts/{cut_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_cash_cut(cut_id: uuid.UUID, access: OwnerAccess, db: Db) -> None:
+    """Borra un corte abierto por error. Solo si no tuvo ventas: el dinero cobrado no se borra."""
+    session = db.scalar(
+        select(CashSession)
+        .where(
+            CashSession.id == cut_id,
+            CashSession.business_id == access.business.id,
+            CashSession.closed_at.is_not(None),
+        )
+        .with_for_update()
+    )
+    if session is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Corte no encontrado")
+    if summarize(db, [session])[session.id].orders_count:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Este corte tiene ventas cobradas y no se puede borrar"
+        )
+    # Sus pedidos cancelados se borran con él.
+    db.delete(session)
+    db.commit()

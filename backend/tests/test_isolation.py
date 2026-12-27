@@ -29,12 +29,15 @@ STAFF_ROUTES = {
 }
 
 # El encargado puede, además, editar el menú y ver el resumen y los cortes.
-# Ajustes, equipo y reportes son solo del dueño.
+# Ajustes, equipo, reportes y borrar cortes son solo del dueño.
 OWNER_ONLY_PREFIXES = (f"{PREFIX}/members", f"{PREFIX}/invitations", f"{PREFIX}/reports")
 
 
 def owner_only(method: str, path: str) -> bool:
-    return (method, path) == ("PUT", PREFIX) or path.startswith(OWNER_ONLY_PREFIXES)
+    return (method, path) in {
+        ("PUT", PREFIX),
+        ("DELETE", f"{PREFIX}/cash-cuts/{{cut_id}}"),
+    } or path.startswith(OWNER_ONLY_PREFIXES)
 
 
 def business_routes() -> list[tuple[str, str]]:
