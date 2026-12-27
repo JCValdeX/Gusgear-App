@@ -9,6 +9,11 @@
  */
 export const VERSIONS = [
   {
+    version: '1.3.0',
+    date: '2026-12-26',
+    changes: ['Borra del historial un corte de caja que se abrió por error (si no tuvo ventas).'],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-26',
     changes: ['El ticket muestra el subtotal y el IVA (16 %) incluido en tus precios.'],

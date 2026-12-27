@@ -354,6 +354,28 @@ def test_cut_shows_its_orders(caja, ana, url, menu, add_user, add_business, logi
     assert beto.get(f"/api/businesses/{other.id}/cash-cuts/{cut['id']}").status_code == 404
 
 
+def test_delete_cut_without_sales(caja, ana, url, menu):
+    open_register(caja, url)
+    cancelled = new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}])
+    caja.post(f"{url}/orders/{cancelled['id']}/cancel")
+    empty = caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000}).json()
+    open_register(caja, url)
+    pay(caja, url, new_order(caja, url, [{"product_id": menu["pastor"], "quantity": 1}]), "card")
+    sold = caja.post(f"{url}/register/close", json={"counted_cash_cents": 50000}).json()
+
+    assert caja.delete(f"{url}/cash-cuts/{empty['id']}").status_code == 403
+    response = ana.delete(f"{url}/cash-cuts/{sold['id']}")
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Este corte tiene ventas cobradas y no se puede borrar"
+
+    assert ana.delete(f"{url}/cash-cuts/{empty['id']}").status_code == 204
+    assert [c["id"] for c in ana.get(f"{url}/cash-cuts").json()["cuts"]] == [sold["id"]]
+    assert ana.delete(f"{url}/cash-cuts/{empty['id']}").status_code == 404
+    # Una caja abierta no es un corte: primero se cierra.
+    open_now = open_register(caja, url)["session"]["id"]
+    assert ana.delete(f"{url}/cash-cuts/{open_now}").status_code == 404
+
+
 # Dos dispositivos a la vez. Otra conexión hace de "el otro dispositivo": toma el candado,
 # cambia algo y guarda; la petición que llegó mientras tanto debe esperar y verlo.
 
