@@ -168,7 +168,7 @@ export function MenuPage() {
                 : 'No hay productos en esta categoría.'}
             </p>
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
               {shown.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -177,6 +177,13 @@ export function MenuPage() {
                     product.category_id
                       ? (categoryName.get(product.category_id) ?? '')
                       : 'Sin categoría'
+                  }
+                  tint={
+                    product.category_id
+                      ? (CATEGORY_TINTS[
+                          (order.get(product.category_id) ?? 0) % CATEGORY_TINTS.length
+                        ] ?? '')
+                      : 'bg-sand text-muted'
                   }
                 />
               ))}
@@ -226,12 +233,30 @@ export function ProductPhoto({ src, className }: { src: string | null; className
     <span
       className={`grid shrink-0 place-items-center rounded-xl border border-line bg-sand text-muted ${className}`}
     >
-      <Icon name="photo" className="size-1/2" />
+      <Icon name="photo" className="size-1/2 max-h-14 max-w-14" />
     </span>
   )
 }
 
-function ProductCard({ product, category }: { product: Product; category: string }) {
+// Un color por categoría, según su lugar en la lista. Sin verde ni ámbar: son los de Disponible.
+const CATEGORY_TINTS = [
+  'bg-orange-50 text-orange-900',
+  'bg-sky-50 text-sky-900',
+  'bg-rose-50 text-rose-900',
+  'bg-violet-50 text-violet-900',
+  'bg-teal-50 text-teal-900',
+  'bg-stone-100 text-stone-700',
+]
+
+function ProductCard({
+  product,
+  category,
+  tint,
+}: {
+  product: Product
+  category: string
+  tint: string
+}) {
   const business = useBusiness()
   const queryClient = useQueryClient()
   const toggle = useMutation({
@@ -251,28 +276,31 @@ function ProductCard({ product, category }: { product: Product; category: string
 
   return (
     <li
-      className={`flex flex-col gap-4 rounded-card border border-line p-5 shadow-sm lg:p-6 ${
-        available ? 'bg-white' : 'bg-sand'
+      className={`flex flex-col justify-between gap-4 rounded-card border border-line p-4 ${
+        available ? 'bg-white shadow-sm' : 'bg-sand'
       }`}
     >
-      <div className="flex items-start gap-4">
+      <div className="flex flex-col gap-4">
         <ProductPhoto
           src={product.photo_id && photoUrl(business.id, product.photo_id)}
-          className={`size-16 ${available ? '' : 'opacity-60'}`}
+          className={`h-44 w-full ${available ? '' : 'opacity-60'}`}
         />
-        <div className="min-w-0 flex-1">
-          <h2
-            className={`font-display text-xl font-semibold wrap-break-word ${available ? '' : 'text-muted'}`}
-          >
-            {product.name}
-          </h2>
-          <p className="text-sm text-muted">{category}</p>
+        <div className={`space-y-1 px-1 ${available ? '' : 'text-muted'}`}>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-display text-xl font-semibold wrap-break-word">{product.name}</h2>
+            <span
+              className={`mt-0.5 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${tint}`}
+            >
+              {category}
+            </span>
+          </div>
+          {product.description && (
+            <p className="line-clamp-2 text-sm text-muted">{product.description}</p>
+          )}
+          <p className="pt-1 font-display text-2xl font-bold tabular-nums">
+            {formatMoney(product.price_cents, business.currency)}
+          </p>
         </div>
-        <p
-          className={`shrink-0 font-display text-2xl font-semibold tabular-nums ${available ? '' : 'text-muted'}`}
-        >
-          {formatMoney(product.price_cents, business.currency)}
-        </p>
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
         <button
