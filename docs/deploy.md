@@ -138,10 +138,30 @@ creado". Cierra esa ventana de Terminal al terminar.
 
 | Qué | Cómo |
 |---|---|
-| Publicar una versión nueva | `fly deploy --ha=false` (con el CI/CD será automático) |
+| Publicar una versión nueva | Merge del PR → en GitHub **Actions**, aprobar el paso **deploy** (ver abajo). A mano, si GitHub falla: `fly deploy --ha=false` |
 | Ver qué está pasando | `fly logs` |
 | Ver cuánto llevas gastado | Fly → **Billing**. Si pasas de US$5, Fly cobra **todo** el mes |
 | Volver a la versión anterior | `fly releases --image` y luego `fly deploy --image <la imagen anterior>` |
+
+### Publicar desde GitHub (CI/CD)
+
+Cada merge a `main` corre las pruebas y, si pasan, se detiene en el paso **deploy** esperando
+tu aprobación. Para publicar: GitHub → **Actions** → la ejecución de ese merge →
+**Review deployments** → marca **production** → **Approve and deploy**. Si no apruebas, no se
+publica nada.
+
+Se configura una sola vez:
+
+1. En tu Terminal, crea una llave que solo sirva para publicar Gusgear:
+   `fly tokens create deploy -a gusgear -x 8760h` (dura un año). No la pegues en ningún chat.
+2. GitHub → el repo → **Settings → Environments → New environment**, nombre `production`.
+   - Marca **Required reviewers** y agrégate a ti.
+   - En **Deployment branches and tags**, elige **Selected branches** y agrega `main`.
+   - En **Environment secrets**, agrega `FLY_API_TOKEN` con la llave del paso 1.
+3. Cuando la llave venza (en un año), repite el paso 1 y reemplaza el secreto.
+
+Lo único que depende de Fly es el job `deploy` de `.github/workflows/tests.yml`; si la app se
+muda a otro servidor, solo se cambia ese job.
 
 ### El número de versión
 
