@@ -9,6 +9,13 @@
  */
 export const VERSIONS = [
   {
+    version: '1.4.0',
+    date: '2026-12-27',
+    changes: [
+      'Menú nuevo: cada producto con su foto grande, su descripción y su categoría en color.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-26',
     changes: ['Borra del historial un corte de caja que se abrió por error (si no tuvo ventas).'],
