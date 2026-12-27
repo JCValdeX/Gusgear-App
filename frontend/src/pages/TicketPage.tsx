@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { api, ApiError, PAYMENT_NAMES, type PublicTicket } from '../api.ts'
 import { formatMoney, Loading, Logo } from '../ui.tsx'
-import { capitalize } from './Ticket.tsx'
+import { capitalize, taxCents } from './Ticket.tsx'
 
 /** Página pública del ticket digital (/t/<clave>): la abre el cliente, sin cuenta. */
 export function TicketPage() {
@@ -84,6 +84,14 @@ function Receipt({ ticket }: { ticket: PublicTicket }) {
       </ul>
 
       <div className="space-y-1 border-t border-dashed border-line pt-3">
+        <p className="flex justify-between text-sm text-muted tabular-nums">
+          <span>Subtotal</span>
+          <span>{money(ticket.total_cents - taxCents(ticket.total_cents))}</span>
+        </p>
+        <p className="flex justify-between text-sm text-muted tabular-nums">
+          <span>IVA 16%</span>
+          <span>{money(taxCents(ticket.total_cents))}</span>
+        </p>
         <p className="flex items-baseline justify-between">
           <span className="font-display text-lg font-semibold">Total</span>
           <span className="font-display text-3xl font-bold tabular-nums">
