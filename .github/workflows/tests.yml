@@ -1,4 +1,4 @@
-name: Pruebas
+name: Pruebas y publicación
 
 on:
   push:
@@ -45,3 +45,21 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  # Publicar: solo en main, si las pruebas pasaron y JC lo aprueba en el entorno "production".
+  # Es lo único que depende de Fly; si la app se muda a otro servidor, se cambia este job.
+  deploy:
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+      - run: flyctl deploy --remote-only --ha=false -a gusgear
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - run: curl -fsS https://gusgear.asquel.com.mx/version.json
