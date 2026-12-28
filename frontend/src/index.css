@@ -117,6 +117,50 @@
   animation: enter 220ms var(--ease-out) backwards;
 }
 
+/* Ticket digital: el papel sale de la impresora a tirones, una línea y una pausa, como la térmica. */
+@keyframes print-feed {
+  0% {
+    transform: translateY(-100%);
+  }
+  12%,
+  17% {
+    transform: translateY(-86%);
+  }
+  28%,
+  33% {
+    transform: translateY(-72%);
+  }
+  44%,
+  49% {
+    transform: translateY(-58%);
+  }
+  58%,
+  63% {
+    transform: translateY(-44%);
+  }
+  72%,
+  77% {
+    transform: translateY(-30%);
+  }
+  86%,
+  90% {
+    transform: translateY(-16%);
+  }
+}
+.animate-print {
+  animation: print-feed 2.2s linear 300ms backwards;
+}
+/* Borde de papel cortado: dientes abajo; ya arrancado, también arriba. */
+.paper-teeth {
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+}
+.paper-teeth-both {
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 12px 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 51%
+      repeat-x;
+}
+
 /*
  * Cambio de pantalla: solo un fundido corto. Se ve en cada cambio de sección, así que va
  * rápido y sin desplazamiento para no hacer sentir lenta la navegación.
@@ -290,6 +334,9 @@ dialog[open]::backdrop {
     animation: none;
   }
   /* Sin desplazamiento: solo aparece. */
+  .animate-print {
+    animation: fade 300ms ease backwards;
+  }
   .animate-enter {
     animation-name: fade;
   }
