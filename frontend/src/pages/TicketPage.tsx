@@ -44,89 +44,105 @@ function Receipt({ ticket }: { ticket: PublicTicket }) {
       : null
 
   return (
-    <article className="animate-enter space-y-4 rounded-card border border-line bg-white p-6 shadow-sm">
-      <header className="space-y-1 text-center">
-        <h1 className="font-display text-2xl font-semibold text-balance">{ticket.business_name}</h1>
-        {ticket.business_address && <p className="text-sm text-muted">{ticket.business_address}</p>}
-        {ticket.business_phone && (
-          <p className="text-sm text-muted">Tel. {ticket.business_phone}</p>
-        )}
-      </header>
-
-      <div className="space-y-0.5 border-y border-dashed border-line py-3 text-sm">
-        <p className="flex justify-between gap-3 font-semibold">
-          <span>Pedido #{ticket.number}</span>
-          <span>{ticket.kind === 'here' ? 'Aquí' : 'Para llevar'}</span>
-        </p>
-        {ticket.label && <p>{ticket.label}</p>}
-        <p className="text-muted">
-          {new Date(ticket.paid_at).toLocaleString('es-MX', {
-            timeZone: ticket.timezone,
-            dateStyle: 'long',
-            timeStyle: 'short',
-          })}
-        </p>
+    <div>
+      {/* La impresora: el papel sale de su ranura. */}
+      <div aria-hidden className="relative z-10 rounded-2xl bg-brand p-3 shadow-md">
+        <div className="h-2 rounded-full bg-brand-dark shadow-[inset_0_2px_3px_rgb(0_0_0/0.6)]" />
       </div>
+      {/* Recorta solo arriba (la ranura); deja ver la sombra a los lados y abajo. */}
+      <div className="-mt-2.5 px-4 [clip-path:inset(0_-2rem_-3rem_-2rem)]">
+        <div className="animate-print drop-shadow-md">
+          <article className="paper-teeth space-y-4 bg-white p-6 pt-8 pb-9">
+            <header className="space-y-1 text-center">
+              <h1 className="font-display text-2xl font-semibold text-balance">
+                {ticket.business_name}
+              </h1>
+              {ticket.business_address && (
+                <p className="text-sm text-muted">{ticket.business_address}</p>
+              )}
+              {ticket.business_phone && (
+                <p className="text-sm text-muted">Tel. {ticket.business_phone}</p>
+              )}
+            </header>
 
-      <ul className="space-y-1.5">
-        {ticket.items.map((item, i) => (
-          // Las líneas de un ticket no cambian: la posición sirve de llave.
-          <li key={i} className="flex justify-between gap-3">
-            <span className="min-w-0">
-              <strong className="font-semibold tabular-nums">{item.quantity}</strong> {item.name}
-              {item.note && <span className="block text-xs text-muted">{item.note}</span>}
-            </span>
-            <span className="shrink-0 tabular-nums">
-              {money(item.quantity * item.unit_price_cents)}
-            </span>
-          </li>
-        ))}
-      </ul>
+            <div className="space-y-0.5 border-y border-dashed border-line py-3 text-sm">
+              <p className="flex justify-between gap-3 font-semibold">
+                <span>Pedido #{ticket.number}</span>
+                <span>{ticket.kind === 'here' ? 'Aquí' : 'Para llevar'}</span>
+              </p>
+              {ticket.label && <p>{ticket.label}</p>}
+              <p className="text-muted">
+                {new Date(ticket.paid_at).toLocaleString('es-MX', {
+                  timeZone: ticket.timezone,
+                  dateStyle: 'long',
+                  timeStyle: 'short',
+                })}
+              </p>
+            </div>
 
-      <div className="space-y-1 border-t border-dashed border-line pt-3">
-        <p className="flex justify-between text-sm text-muted tabular-nums">
-          <span>Subtotal</span>
-          <span>{money(ticket.total_cents - taxCents(ticket.total_cents))}</span>
-        </p>
-        <p className="flex justify-between text-sm text-muted tabular-nums">
-          <span>IVA 16%</span>
-          <span>{money(taxCents(ticket.total_cents))}</span>
-        </p>
-        <p className="flex items-baseline justify-between">
-          <span className="font-display text-lg font-semibold">Total</span>
-          <span className="font-display text-3xl font-bold tabular-nums">
-            {money(ticket.total_cents)}
-          </span>
-        </p>
-        <p className="flex justify-between text-sm text-muted">
-          <span>Pago</span>
-          <span>{capitalize(PAYMENT_NAMES[ticket.payment_method])}</span>
-        </p>
-        {change !== null && (
-          <>
-            <p className="flex justify-between text-sm text-muted tabular-nums">
-              <span>Recibido</span>
-              <span>{money(ticket.cash_received_cents ?? 0)}</span>
-            </p>
-            <p className="flex justify-between text-sm text-muted tabular-nums">
-              <span>Cambio</span>
-              <span>{money(change)}</span>
-            </p>
-          </>
-        )}
+            <ul className="space-y-1.5">
+              {ticket.items.map((item, i) => (
+                // Las líneas de un ticket no cambian: la posición sirve de llave.
+                <li key={i} className="flex justify-between gap-3">
+                  <span className="min-w-0">
+                    <strong className="font-semibold tabular-nums">{item.quantity}</strong>{' '}
+                    {item.name}
+                    {item.note && <span className="block text-xs text-muted">{item.note}</span>}
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {money(item.quantity * item.unit_price_cents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="space-y-1 border-t border-dashed border-line pt-3">
+              <p className="flex justify-between text-sm text-muted tabular-nums">
+                <span>Subtotal</span>
+                <span>{money(ticket.total_cents - taxCents(ticket.total_cents))}</span>
+              </p>
+              <p className="flex justify-between text-sm text-muted tabular-nums">
+                <span>IVA 16%</span>
+                <span>{money(taxCents(ticket.total_cents))}</span>
+              </p>
+              <p className="flex items-baseline justify-between">
+                <span className="font-display text-lg font-semibold">Total</span>
+                <span className="font-display text-3xl font-bold tabular-nums">
+                  {money(ticket.total_cents)}
+                </span>
+              </p>
+              <p className="flex justify-between text-sm text-muted">
+                <span>Pago</span>
+                <span>{capitalize(PAYMENT_NAMES[ticket.payment_method])}</span>
+              </p>
+              {change !== null && (
+                <>
+                  <p className="flex justify-between text-sm text-muted tabular-nums">
+                    <span>Recibido</span>
+                    <span>{money(ticket.cash_received_cents ?? 0)}</span>
+                  </p>
+                  <p className="flex justify-between text-sm text-muted tabular-nums">
+                    <span>Cambio</span>
+                    <span>{money(change)}</span>
+                  </p>
+                </>
+              )}
+            </div>
+
+            <footer className="space-y-1 border-t border-dashed border-line pt-3 text-center">
+              <p className="font-medium">¡Gracias por su compra!</p>
+              <p className="text-xs text-muted">Este ticket no es un comprobante fiscal</p>
+              <p className="text-xs text-muted">
+                Disponible hasta el{' '}
+                {new Date(ticket.expires_at).toLocaleDateString('es-MX', {
+                  timeZone: ticket.timezone,
+                  dateStyle: 'long',
+                })}
+              </p>
+            </footer>
+          </article>
+        </div>
       </div>
-
-      <footer className="space-y-1 border-t border-dashed border-line pt-3 text-center">
-        <p className="font-medium">¡Gracias por su compra!</p>
-        <p className="text-xs text-muted">Este ticket no es un comprobante fiscal</p>
-        <p className="text-xs text-muted">
-          Disponible hasta el{' '}
-          {new Date(ticket.expires_at).toLocaleDateString('es-MX', {
-            timeZone: ticket.timezone,
-            dateStyle: 'long',
-          })}
-        </p>
-      </footer>
-    </article>
+    </div>
   )
 }

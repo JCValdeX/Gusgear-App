@@ -9,6 +9,11 @@
  */
 export const VERSIONS = [
   {
+    version: '1.5.0',
+    date: '2026-12-27',
+    changes: ['El ticket digital sale de una impresora, como el de papel, al abrirlo tu cliente.'],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-27',
     changes: [
