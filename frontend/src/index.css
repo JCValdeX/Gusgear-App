@@ -150,9 +150,15 @@
 .animate-print {
   animation: print-feed 2.2s linear 300ms backwards;
 }
-/* Borde de papel cortado: dientes abajo. */
+/* Borde de papel cortado: dientes abajo; ya arrancado, también arriba. */
 .paper-teeth {
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+}
+.paper-teeth-both {
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 12px 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 51%
+      repeat-x;
 }
 
 /*
