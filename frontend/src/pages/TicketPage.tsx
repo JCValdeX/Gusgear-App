@@ -15,19 +15,22 @@ export function TicketPage() {
   })
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col gap-5 p-5">
-      {ticket.error ? (
-        <section className="my-auto space-y-3 text-center">
-          <h1 className="font-display text-2xl font-semibold">{errorTitle(ticket.error)}</h1>
-          <p className="text-muted text-balance">{ticket.error.message}</p>
-        </section>
-      ) : !ticket.data ? (
-        <Loading shape="form" />
-      ) : (
-        <Receipt ticket={ticket.data} />
-      )}
-      <Logo className="mt-auto justify-center text-base text-muted" />
-    </main>
+    // overflow-x-clip: el papel jalado a un lado no agranda la página ni deja moverla de lado.
+    <div className="overflow-x-clip">
+      <main className="mx-auto flex min-h-dvh max-w-sm flex-col gap-5 p-5">
+        {ticket.error ? (
+          <section className="my-auto space-y-3 text-center">
+            <h1 className="font-display text-2xl font-semibold">{errorTitle(ticket.error)}</h1>
+            <p className="text-muted text-balance">{ticket.error.message}</p>
+          </section>
+        ) : !ticket.data ? (
+          <Loading shape="form" />
+        ) : (
+          <Receipt ticket={ticket.data} />
+        )}
+        <Logo className="mt-auto justify-center text-base text-muted" />
+      </main>
+    </div>
   )
 }
 
@@ -104,7 +107,7 @@ function Receipt({ ticket }: { ticket: PublicTicket }) {
         />
       </div>
       {/* Recorta solo arriba (la ranura); deja ver la sombra a los lados y abajo. */}
-      <div className="-mt-3 px-4 [clip-path:inset(0_-3rem_-6rem_-3rem)]">
+      <div className="-mt-3 px-4 [clip-path:inset(0_-100vw_-100vh_-100vw)]">
         <div
           className="relative"
           style={{
