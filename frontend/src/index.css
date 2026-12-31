@@ -212,6 +212,24 @@
   animation: grow-x 600ms var(--ease-out) both;
 }
 
+/* Líneas y donas de las gráficas: se dibujan al aparecer (las donas con pathLength=100). */
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes dash {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+.animate-wipe {
+  animation: wipe 1200ms var(--ease-out) 150ms both;
+}
+.animate-dash {
+  animation: dash 900ms var(--ease-out) both;
+}
+
 /*
  * Aparecer al hacer scroll (Resumen): cada tarjeta sube y aparece al entrar en pantalla.
  * Va ligado al scroll, no al reloj: si regresas, se invierte. Donde el navegador no lo
@@ -330,6 +348,8 @@ dialog[open]::backdrop {
   .animate-pop,
   .animate-grow-y,
   .animate-grow-x,
+  .animate-wipe,
+  .animate-dash,
   .skeleton {
     animation: none;
   }

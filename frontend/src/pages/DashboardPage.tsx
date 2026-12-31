@@ -36,7 +36,7 @@ type DailySales = { days: { day: string; sales_cents: number; orders: number }[]
 
 // Colores de "Cómo te pagan": revisados para que se distingan con daltonismo,
 // siempre acompañados de su nombre y cantidad.
-const PAYMENT_COLORS: Record<PaymentMethod, string> = {
+export const PAYMENT_COLORS: Record<PaymentMethod, string> = {
   cash: '#2f7d3a',
   card: '#f47230',
   transfer: '#6a4ce2',
@@ -47,16 +47,16 @@ function dayDate(day: string) {
   return new Date(`${day}T12:00:00`)
 }
 
-function capitalize(text: string) {
+export function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-function formatSeconds(seconds: number) {
+export function formatSeconds(seconds: number) {
   const s = Math.round(seconds)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`
 }
 
-function hourLabel(hour: number) {
+export function hourLabel(hour: number) {
   const h24 = hour % 24
   return `${h24 % 12 || 12} ${h24 < 12 ? 'a. m.' : 'p. m.'}`
 }
@@ -256,7 +256,7 @@ function RegisterStatus({ business }: { business: Business }) {
   )
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+export function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
     <div className="reveal rounded-card border border-line bg-white p-5 shadow-sm">
       <p className="text-sm text-muted">{label}</p>
@@ -266,7 +266,7 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
   )
 }
 
-function Panel({
+export function Panel({
   title,
   subtitle,
   action,
@@ -305,7 +305,7 @@ type Bar = { key: string; value: number; highlight?: boolean; tooltip: string }
  * Columnas de una sola serie: barras de máximo 24 px, punta redondeada, 2 px entre ellas.
  * Al pasar el mouse, tocar o enfocar una barra se ve su detalle.
  */
-function BarChart({
+export function BarChart({
   bars,
   labels,
   height,
