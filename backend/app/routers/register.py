@@ -125,6 +125,22 @@ def fill_order(db: Session, access: BusinessAccess, order: Order, data: OrderIn)
     order.total_cents = total
 
 
+def percent_of(cents: int, bp: int) -> int:
+    """bp centésimas de por ciento de cents, redondeado al centavo (350 = 3.5 %)."""
+    return (cents * bp + 5000) // 10000
+
+
+def apply_card_fee(order: Order, business: Business) -> None:
+    """Comisión de la terminal: se suma al total si la paga el cliente y se anota lo que cobra."""
+    surcharge = (
+        percent_of(order.total_cents, business.card_fee_bp) if business.card_fee_to_customer else 0
+    )
+    order.card_surcharge_cents = surcharge
+    order.total_cents += surcharge
+    # La terminal cobra sobre lo que se pasa por ella, con todo y recargo.
+    order.card_fee_cents = percent_of(order.total_cents, business.card_fee_bp)
+
+
 def summarize(db: Session, sessions: list[CashSession]) -> dict[uuid.UUID, CashSummary]:
     """Ventas cobradas de cada caja, separadas por forma de pago."""
     rows = db.execute(
@@ -133,6 +149,7 @@ def summarize(db: Session, sessions: list[CashSession]) -> dict[uuid.UUID, CashS
             Order.payment_method,
             func.sum(Order.total_cents),
             func.count(),
+            func.sum(Order.card_fee_cents),
         )
         .where(
             Order.session_id.in_([s.id for s in sessions]),
@@ -143,9 +160,11 @@ def summarize(db: Session, sessions: list[CashSession]) -> dict[uuid.UUID, CashS
     )
     sales: dict[uuid.UUID, dict[PaymentMethod, int]] = {s.id: {} for s in sessions}
     counts: dict[uuid.UUID, int] = {s.id: 0 for s in sessions}
-    for session_id, method, total, count in rows:
+    fees: dict[uuid.UUID, int] = {s.id: 0 for s in sessions}
+    for session_id, method, total, count, fee in rows:
         sales[session_id][method] = total
         counts[session_id] += count
+        fees[session_id] += fee
     result = {}
     for s in sessions:
         by_method = sales[s.id]
@@ -156,6 +175,7 @@ def summarize(db: Session, sessions: list[CashSession]) -> dict[uuid.UUID, CashS
             card_sales_cents=by_method.get(PaymentMethod.card, 0),
             transfer_sales_cents=by_method.get(PaymentMethod.transfer, 0),
             total_sales_cents=sum(by_method.values()),
+            card_fees_cents=fees[s.id],
             expected_cash_cents=s.opening_cash_cents + cash,
             orders_count=counts[s.id],
         )
@@ -284,6 +304,8 @@ def pay_order(order_id: uuid.UUID, data: PayIn, access: StaffAccess, db: Db) -> 
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "El pago es menor que el total"
             )
         order.cash_received_cents = received
+    if data.method == PaymentMethod.card:
+        apply_card_fee(order, access.business)
     now = datetime.now(UTC)
     order.payment_method = data.method
     order.paid_at = now

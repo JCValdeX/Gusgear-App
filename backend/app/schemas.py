@@ -134,6 +134,8 @@ class BusinessOut(Output):
     business_type: str
     phone: str
     address: str
+    card_fee_bp: int
+    card_fee_to_customer: bool
 
 
 class BusinessDetail(BusinessOut):
@@ -147,6 +149,9 @@ class BusinessUpdate(Input):
     business_type: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
     address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    # Hasta 10 %: más que eso casi seguro es un error al teclear.
+    card_fee_bp: Annotated[int, Field(ge=0, le=1000)] = 0
+    card_fee_to_customer: bool = False
 
 
 class MemberOut(BaseModel):
@@ -303,6 +308,8 @@ class OrderOut(Output):
     payment_method: PaymentMethod | None
     paid_at: datetime | None
     cash_received_cents: int | None
+    card_surcharge_cents: int
+    card_fee_cents: int
     items: list[OrderItemOut]
 
 
@@ -332,6 +339,7 @@ class TicketOut(BaseModel):
     payment_method: PaymentMethod
     paid_at: datetime
     cash_received_cents: int | None
+    card_surcharge_cents: int
     items: list[TicketItemOut]
     # Después de esta fecha el enlace deja de funcionar.
     expires_at: datetime
@@ -352,6 +360,8 @@ class CashSummary(BaseModel):
     card_sales_cents: int
     transfer_sales_cents: int
     total_sales_cents: int
+    # Lo que se quedó la terminal por los pagos con tarjeta.
+    card_fees_cents: int
     # Fondo inicial + ventas en efectivo.
     expected_cash_cents: int
     # Pedidos cobrados.
@@ -431,6 +441,7 @@ class DashboardOut(BaseModel):
     # Lo de abajo es del mes actual.
     top_products: list[TopProduct]
     payments: list[PaymentTotal]
+    month_card_fees_cents: int
     hours: list[HourSales]
     recent_cuts: list[CashCutOut]
 

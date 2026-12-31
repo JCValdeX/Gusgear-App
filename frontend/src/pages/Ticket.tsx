@@ -65,6 +65,12 @@ export function PrintTicket({
           {item.note && <p className="print-ticket-note">{item.note}</p>}
         </div>
       ))}
+      {order.card_surcharge_cents > 0 && (
+        <p className="print-ticket-row">
+          <span>Comisión por tarjeta</span>
+          <span>{money(order.card_surcharge_cents)}</span>
+        </p>
+      )}
       <hr />
       <p className="print-ticket-row">
         <span>Subtotal</span>

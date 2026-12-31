@@ -9,6 +9,14 @@
  */
 export const VERSIONS = [
   {
+    version: '1.6.0',
+    date: '2026-12-31',
+    changes: [
+      'En Ajustes puedes poner la comisión que te cobra la terminal por pagos con tarjeta y elegir quién la paga: tu cliente (se suma a su total y sale en su ticket) o tu negocio.',
+      'El corte de caja y el resumen muestran cuánto se quedó la terminal y cuánto te queda.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-27',
     changes: [

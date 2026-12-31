@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { api, type Business, type Me } from '../api.ts'
 import { ME_KEY } from '../session.ts'
-import { ErrorNote, Icon, Input, Select } from '../ui.tsx'
+import { ErrorNote, formatMoney, Icon, Input, Select } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
 import { ReportsSection } from './ReportsPages.tsx'
 import { VERSIONS } from '../versions.ts'
@@ -37,8 +38,13 @@ function BusinessForm() {
   const business = useBusiness()
   const queryClient = useQueryClient()
   const save = useMutation({
+    // El servidor pide todos los datos: la comisión va como está para no borrarla.
     mutationFn: (form: FormData) =>
-      api<Business>('PUT', `/businesses/${business.id}`, Object.fromEntries(form)),
+      api<Business>('PUT', `/businesses/${business.id}`, {
+        card_fee_bp: business.card_fee_bp,
+        card_fee_to_customer: business.card_fee_to_customer,
+        ...Object.fromEntries(form),
+      }),
     onSuccess: (updated) => {
       queryClient.setQueryData(businessKey(business.id), updated)
       return queryClient.invalidateQueries({ queryKey: ME_KEY })
@@ -71,7 +77,11 @@ function BusinessForm() {
             maxLength={100}
             required
           />
-          <Select label="Giro del negocio" name="business_type" defaultValue={business.business_type}>
+          <Select
+            label="Giro del negocio"
+            name="business_type"
+            defaultValue={business.business_type}
+          >
             <option value="">Elige uno</option>
             {types.map((type) => (
               <option key={type}>{type}</option>
@@ -109,9 +119,129 @@ function BusinessForm() {
         <ErrorNote error={save.error} />
         <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line pt-5">
           <p role="status" className="text-sm font-medium text-brand">
-            {save.isSuccess && <span className="animate-enter inline-block">Cambios guardados</span>}
+            {save.isSuccess && (
+              <span className="animate-enter inline-block">Cambios guardados</span>
+            )}
           </p>
           <button type="submit" className={PRIMARY_BUTTON} disabled={save.isPending}>
+            <Icon name="save" className="size-5" />
+            {save.isPending ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </SettingsCard>
+  )
+}
+
+/** Comisión que cobra la terminal por cada pago con tarjeta, y quién la paga. */
+function CardFeeForm() {
+  const business = useBusiness()
+  const queryClient = useQueryClient()
+  const [percent, setPercent] = useState(String(business.card_fee_bp / 100))
+  const [toCustomer, setToCustomer] = useState(business.card_fee_to_customer)
+  const bp = Math.round(Number(percent) * 100)
+  const valid = percent.trim() !== '' && Number.isFinite(bp) && bp >= 0 && bp <= 1000
+  const save = useMutation({
+    mutationFn: () =>
+      api<Business>('PUT', `/businesses/${business.id}`, {
+        name: business.name,
+        currency: business.currency,
+        timezone: business.timezone,
+        business_type: business.business_type,
+        phone: business.phone,
+        address: business.address,
+        card_fee_bp: bp,
+        card_fee_to_customer: toCustomer,
+      }),
+    onSuccess: (updated) => queryClient.setQueryData(businessKey(business.id), updated),
+  })
+  // Ejemplo con una venta de $100, igual que lo calcula el servidor al cobrar.
+  const sale = 10000
+  const surcharge = toCustomer ? Math.round((sale * bp) / 10000) : 0
+  const fee = Math.round(((sale + surcharge) * bp) / 10000)
+  const money = (cents: number) => formatMoney(cents, business.currency)
+  const choice = (value: boolean, title: string, text: string) => (
+    <label
+      className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors ${
+        toCustomer === value ? 'border-brand bg-soft' : 'border-line'
+      }`}
+    >
+      <input
+        type="radio"
+        name="card_fee_to_customer"
+        className="mt-1 accent-brand"
+        checked={toCustomer === value}
+        onChange={() => {
+          setToCustomer(value)
+          save.reset()
+        }}
+      />
+      <span>
+        <span className="block font-medium">{title}</span>
+        <span className="text-sm text-muted">{text}</span>
+      </span>
+    </label>
+  )
+
+  return (
+    <SettingsCard
+      title="Pagos con tarjeta"
+      subtitle="Si tu terminal te cobra un porcentaje por cada venta, ponlo aquí. Con 0 no cambia nada."
+    >
+      <form
+        className="space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (valid) save.mutate()
+        }}
+      >
+        <div className="max-w-xs">
+          <Input
+            label="Comisión de la terminal"
+            name="card_fee_percent"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={10}
+            step={0.01}
+            value={percent}
+            onChange={(event) => {
+              setPercent(event.target.value)
+              save.reset()
+            }}
+            end={<span className="text-muted">%</span>}
+            hint="Entre 0 y 10 %. Ej. 3.5"
+            required
+          />
+        </div>
+        <fieldset className="grid gap-3 sm:grid-cols-2">
+          <legend className="mb-2 text-sm font-medium">¿Quién paga la comisión?</legend>
+          {choice(
+            true,
+            'Mi cliente',
+            'Se suma al total cuando paga con tarjeta y aparece en su ticket.',
+          )}
+          {choice(
+            false,
+            'Mi negocio',
+            'El cliente paga lo mismo; la comisión se descuenta en tu resumen.',
+          )}
+        </fieldset>
+        {valid && bp > 0 && (
+          <p className="rounded-xl bg-sand p-4 text-sm">
+            Una venta de {money(sale)} con tarjeta: tu cliente paga <b>{money(sale + surcharge)}</b>
+            , la terminal se queda <b>{money(fee)}</b> y a ti te llegan{' '}
+            <b>{money(sale + surcharge - fee)}</b>.
+          </p>
+        )}
+        <ErrorNote error={save.error} />
+        <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line pt-5">
+          <p role="status" className="text-sm font-medium text-brand">
+            {save.isSuccess && (
+              <span className="animate-enter inline-block">Cambios guardados</span>
+            )}
+          </p>
+          <button type="submit" className={PRIMARY_BUTTON} disabled={save.isPending || !valid}>
             <Icon name="save" className="size-5" />
             {save.isPending ? 'Guardando…' : 'Guardar cambios'}
           </button>
@@ -134,6 +264,7 @@ export function SettingsSection({ me }: { me: Me }) {
         </p>
       </header>
       <BusinessForm />
+      <CardFeeForm />
       <TeamSection me={me} />
       <ReportsSection />
       <VersionSection />

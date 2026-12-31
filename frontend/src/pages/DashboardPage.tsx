@@ -28,6 +28,7 @@ type Dashboard = {
   unavailable_products: number
   top_products: { name: string; quantity: number }[]
   payments: { method: PaymentMethod; sales_cents: number }[]
+  month_card_fees_cents: number
   hours: { hour: number; sales_cents: number }[]
   recent_cuts: CashCut[]
 }
@@ -180,7 +181,7 @@ export function DashboardPage({ me }: { me: Me }) {
           title="Cómo te pagan"
           subtitle={`Total del mes: ${money(data.payments.reduce((sum, p) => sum + p.sales_cents, 0))}`}
         >
-          <Payments payments={data.payments} money={money} />
+          <Payments payments={data.payments} fees={data.month_card_fees_cents} money={money} />
         </Panel>
 
         <Panel title="Horas con más ventas" subtitle={hoursSubtitle(data.hours)}>
@@ -484,9 +485,12 @@ function HoursChart({ hours, money }: { hours: Dashboard['hours']; money: (c: nu
 
 function Payments({
   payments,
+  fees,
   money,
 }: {
   payments: Dashboard['payments']
+  /** Lo que se quedó la terminal por las ventas con tarjeta del mes. */
+  fees: number
   money: (cents: number) => string
 }) {
   const total = payments.reduce((sum, p) => sum + p.sales_cents, 0)
@@ -522,6 +526,12 @@ function Payments({
           </li>
         ))}
       </ul>
+      {fees > 0 && (
+        <p className="flex justify-between gap-3 px-4 text-sm text-muted">
+          <span>Comisión de la terminal (tarjeta)</span>
+          <span className="tabular-nums">−{money(fees)}</span>
+        </p>
+      )}
     </div>
   )
 }

@@ -536,6 +536,11 @@ export function ChargeDialog({
     dialog.current?.showModal()
   }, [])
 
+  // Con tarjeta, si el negocio le pasa la comisión al cliente, se suma (igual que en el servidor).
+  const surcharge =
+    method === 'card' && business.card_fee_to_customer
+      ? Math.round((order.total_cents * business.card_fee_bp) / 10000)
+      : 0
   const receivedCents = received.trim() === '' ? null : parsePrice(received)
   const change = receivedCents === null ? null : receivedCents - order.total_cents
   const shortCash = method === 'cash' && change !== null && change < 0
@@ -610,9 +615,16 @@ export function ChargeDialog({
             </button>
           </header>
 
-          <p className="rounded-xl bg-sand py-5 text-center font-display text-4xl font-bold tabular-nums">
-            {money(order.total_cents)}
-          </p>
+          <div className="rounded-xl bg-sand py-5 text-center">
+            <p className="font-display text-4xl font-bold tabular-nums">
+              {money(order.total_cents + surcharge)}
+            </p>
+            {surcharge > 0 && (
+              <p className="animate-enter mt-1 text-sm text-muted">
+                Incluye {money(surcharge)} de comisión por tarjeta ({business.card_fee_bp / 100} %)
+              </p>
+            )}
+          </div>
 
           <fieldset>
             <legend className="text-sm font-medium">Forma de pago</legend>

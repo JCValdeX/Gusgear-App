@@ -12,6 +12,7 @@ from sqlalchemy import (
     MetaData,
     String,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -109,6 +110,10 @@ class Business(Base):
     business_type: Mapped[str] = mapped_column(String(40), server_default="")
     phone: Mapped[str] = mapped_column(String(30), server_default="")
     address: Mapped[str] = mapped_column(String(200), server_default="")
+    # Comisión de la terminal por pago con tarjeta, en centésimas de por ciento (350 = 3.5 %).
+    card_fee_bp: Mapped[int] = mapped_column(server_default="0")
+    # Si es True, la comisión se suma a lo que paga el cliente; si no, la absorbe el negocio.
+    card_fee_to_customer: Mapped[bool] = mapped_column(server_default=false())
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
@@ -313,6 +318,10 @@ class Order(Base):
     paid_at: Mapped[datetime | None]
     # Con cuánto pagó en efectivo, para saber el cambio.
     cash_received_cents: Mapped[int | None]
+    # Tarjeta: lo que se sumó al cliente por la comisión (ya va dentro de total_cents)
+    # y lo que se queda la terminal. Se fijan al cobrar con el ajuste del negocio de ese momento.
+    card_surcharge_cents: Mapped[int] = mapped_column(default=0, server_default="0")
+    card_fee_cents: Mapped[int] = mapped_column(default=0, server_default="0")
     # Clave secreta del ticket digital (/t/<clave>). Se crea la primera vez que se pide; se
     # guarda tal cual para poder volver a mostrar el mismo QR. Solo deja ver ese ticket.
     ticket_token: Mapped[str | None] = mapped_column(String(32), unique=True)

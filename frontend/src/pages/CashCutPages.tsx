@@ -164,6 +164,20 @@ export function CloseRegisterPage() {
                 {money(data.total_sales_cents)}
               </dd>
             </div>
+            {data.card_fees_cents > 0 && (
+              <>
+                <div className="flex justify-between gap-3 text-sm">
+                  <dt className="text-muted">Comisión de la terminal</dt>
+                  <dd className="tabular-nums text-muted">−{money(data.card_fees_cents)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="font-medium">Te queda</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {money(data.total_sales_cents - data.card_fees_cents)}
+                  </dd>
+                </div>
+              </>
+            )}
           </dl>
           <div className="flex items-center justify-between gap-3 rounded-xl bg-sand p-4">
             <div>
@@ -344,6 +358,8 @@ export function CashCutsPage() {
                         Efectivo: {money(cut.cash_sales_cents)} · Tarjeta:{' '}
                         {money(cut.card_sales_cents)} · Transferencia:{' '}
                         {money(cut.transfer_sales_cents)}
+                        {cut.card_fees_cents > 0 &&
+                          ` · Comisión terminal: −${money(cut.card_fees_cents)}`}
                       </p>
                       <p>
                         {cut.orders_count} {cut.orders_count === 1 ? 'pedido' : 'pedidos'}
@@ -469,6 +485,7 @@ export function CashCutDetailPage() {
         <p className="min-w-0 flex-1 text-sm text-muted">
           Efectivo: {money(cut.cash_sales_cents)} · Tarjeta: {money(cut.card_sales_cents)} ·
           Transferencia: {money(cut.transfer_sales_cents)}
+          {cut.card_fees_cents > 0 && ` · Comisión terminal: −${money(cut.card_fees_cents)}`}
           <br />
           Esperado en caja: {money(cut.expected_cash_cents)} · Contado:{' '}
           {money(cut.counted_cash_cents)}
