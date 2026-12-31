@@ -16,6 +16,8 @@ export type BusinessSettings = {
   business_type: string
   phone: string
   address: string
+  /** Si se cobra comisión de la terminal. Apagada, el % se guarda pero no se aplica. */
+  card_fee_enabled: boolean
   /** Comisión de la terminal por pago con tarjeta, en centésimas de por ciento (350 = 3.5 %). */
   card_fee_bp: number
   /** Si la comisión se suma a lo que paga el cliente. */

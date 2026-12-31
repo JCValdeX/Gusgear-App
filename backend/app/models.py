@@ -110,7 +110,9 @@ class Business(Base):
     business_type: Mapped[str] = mapped_column(String(40), server_default="")
     phone: Mapped[str] = mapped_column(String(30), server_default="")
     address: Mapped[str] = mapped_column(String(200), server_default="")
-    # Comisión de la terminal por pago con tarjeta, en centésimas de por ciento (350 = 3.5 %).
+    # Comisión de la terminal por pago con tarjeta. Apagada no se aplica, pero se guarda el %.
+    card_fee_enabled: Mapped[bool] = mapped_column(server_default=false())
+    # En centésimas de por ciento (350 = 3.5 %).
     card_fee_bp: Mapped[int] = mapped_column(server_default="0")
     # Si es True, la comisión se suma a lo que paga el cliente; si no, la absorbe el negocio.
     card_fee_to_customer: Mapped[bool] = mapped_column(server_default=false())

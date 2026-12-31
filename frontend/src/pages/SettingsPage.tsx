@@ -41,6 +41,7 @@ function BusinessForm() {
     // El servidor pide todos los datos: la comisión va como está para no borrarla.
     mutationFn: (form: FormData) =>
       api<Business>('PUT', `/businesses/${business.id}`, {
+        card_fee_enabled: business.card_fee_enabled,
         card_fee_bp: business.card_fee_bp,
         card_fee_to_customer: business.card_fee_to_customer,
         ...Object.fromEntries(form),
@@ -137,10 +138,14 @@ function BusinessForm() {
 function CardFeeForm() {
   const business = useBusiness()
   const queryClient = useQueryClient()
+  const [enabled, setEnabled] = useState(business.card_fee_enabled)
   const [percent, setPercent] = useState(String(business.card_fee_bp / 100))
   const [toCustomer, setToCustomer] = useState(business.card_fee_to_customer)
   const bp = Math.round(Number(percent) * 100)
-  const valid = percent.trim() !== '' && Number.isFinite(bp) && bp >= 0 && bp <= 1000
+  // Apagado se guarda el % que haya; si no es válido, el que ya estaba.
+  const valid = !enabled || (percent.trim() !== '' && Number.isFinite(bp) && bp >= 0 && bp <= 1000)
+  const savedBp =
+    enabled || (Number.isFinite(bp) && bp >= 0 && bp <= 1000) ? bp : business.card_fee_bp
   const save = useMutation({
     mutationFn: () =>
       api<Business>('PUT', `/businesses/${business.id}`, {
@@ -150,7 +155,8 @@ function CardFeeForm() {
         business_type: business.business_type,
         phone: business.phone,
         address: business.address,
-        card_fee_bp: bp,
+        card_fee_enabled: enabled,
+        card_fee_bp: savedBp,
         card_fee_to_customer: toCustomer,
       }),
     onSuccess: (updated) => queryClient.setQueryData(businessKey(business.id), updated),
@@ -164,13 +170,14 @@ function CardFeeForm() {
     <label
       className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors ${
         toCustomer === value ? 'border-brand bg-soft' : 'border-line'
-      }`}
+      } ${enabled ? '' : 'cursor-not-allowed'}`}
     >
       <input
         type="radio"
         name="card_fee_to_customer"
         className="mt-1 accent-brand"
         checked={toCustomer === value}
+        disabled={!enabled}
         onChange={() => {
           setToCustomer(value)
           save.reset()
@@ -186,7 +193,27 @@ function CardFeeForm() {
   return (
     <SettingsCard
       title="Pagos con tarjeta"
-      subtitle="Si tu terminal te cobra un porcentaje por cada venta, ponlo aquí. Con 0 no cambia nada."
+      subtitle="Si tu terminal te cobra un porcentaje por cada venta, prende esta opción."
+      action={
+        <label className="flex cursor-pointer items-center gap-3">
+          <span className="text-sm font-medium">{enabled ? 'Prendido' : 'Apagado'}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-label="Cobrar comisión de la terminal"
+            className="peer sr-only"
+            checked={enabled}
+            onChange={(event) => {
+              setEnabled(event.target.checked)
+              save.reset()
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="relative h-7 w-12 rounded-full bg-line transition-colors duration-200 peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-leaf after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform after:duration-200 after:ease-[var(--ease-out)] peer-checked:after:translate-x-5"
+          />
+        </label>
+      }
     >
       <form
         className="space-y-5"
@@ -195,43 +222,53 @@ function CardFeeForm() {
           if (valid) save.mutate()
         }}
       >
-        <div className="max-w-xs">
-          <Input
-            label="Comisión de la terminal"
-            name="card_fee_percent"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={10}
-            step={0.01}
-            value={percent}
-            onChange={(event) => {
-              setPercent(event.target.value)
-              save.reset()
-            }}
-            end={<span className="text-muted">%</span>}
-            hint="Entre 0 y 10 %. Ej. 3.5"
-            required
-          />
-        </div>
-        <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="mb-2 text-sm font-medium">¿Quién paga la comisión?</legend>
-          {choice(
-            true,
-            'Mi cliente',
-            'Se suma al total cuando paga con tarjeta y aparece en su ticket.',
-          )}
-          {choice(
-            false,
-            'Mi negocio',
-            'El cliente paga lo mismo; la comisión se descuenta en tu resumen.',
+        <fieldset
+          disabled={!enabled}
+          className={`space-y-5 transition-opacity duration-200 ${enabled ? '' : 'opacity-50'}`}
+        >
+          <div className="max-w-xs">
+            <Input
+              label="Comisión de la terminal"
+              name="card_fee_percent"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={10}
+              step={0.01}
+              value={percent}
+              onChange={(event) => {
+                setPercent(event.target.value)
+                save.reset()
+              }}
+              end={<span className="text-muted">%</span>}
+              hint="Entre 0 y 10 %. Ej. 3.5"
+              required
+            />
+          </div>
+          <fieldset className="grid gap-3 sm:grid-cols-2">
+            <legend className="mb-2 text-sm font-medium">¿Quién paga la comisión?</legend>
+            {choice(
+              true,
+              'Mi cliente',
+              'Se suma al total cuando paga con tarjeta y aparece en su ticket.',
+            )}
+            {choice(
+              false,
+              'Mi negocio',
+              'El cliente paga lo mismo; la comisión se descuenta en tu resumen.',
+            )}
+          </fieldset>
+          {enabled && valid && bp > 0 && (
+            <p className="rounded-xl bg-sand p-4 text-sm">
+              Una venta de {money(sale)} con tarjeta: tu cliente paga{' '}
+              <b>{money(sale + surcharge)}</b>, la terminal se queda <b>{money(fee)}</b> y a ti te
+              llegan <b>{money(sale + surcharge - fee)}</b>.
+            </p>
           )}
         </fieldset>
-        {valid && bp > 0 && (
-          <p className="rounded-xl bg-sand p-4 text-sm">
-            Una venta de {money(sale)} con tarjeta: tu cliente paga <b>{money(sale + surcharge)}</b>
-            , la terminal se queda <b>{money(fee)}</b> y a ti te llegan{' '}
-            <b>{money(sale + surcharge - fee)}</b>.
+        {!enabled && (
+          <p className="text-sm text-muted">
+            Apagado: los pagos con tarjeta se cobran sin comisión.
           </p>
         )}
         <ErrorNote error={save.error} />

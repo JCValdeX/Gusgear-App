@@ -538,7 +538,7 @@ export function ChargeDialog({
 
   // Con tarjeta, si el negocio le pasa la comisión al cliente, se suma (igual que en el servidor).
   const surcharge =
-    method === 'card' && business.card_fee_to_customer
+    method === 'card' && business.card_fee_enabled && business.card_fee_to_customer
       ? Math.round((order.total_cents * business.card_fee_bp) / 10000)
       : 0
   const receivedCents = received.trim() === '' ? null : parsePrice(received)

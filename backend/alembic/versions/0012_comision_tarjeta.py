@@ -12,6 +12,10 @@ depends_on = None
 
 def upgrade() -> None:
     op.add_column(
+        "businesses",
+        sa.Column("card_fee_enabled", sa.Boolean(), server_default=sa.false(), nullable=False),
+    )
+    op.add_column(
         "businesses", sa.Column("card_fee_bp", sa.Integer(), server_default="0", nullable=False)
     )
     op.add_column(
@@ -32,3 +36,4 @@ def downgrade() -> None:
     op.drop_column("orders", "card_surcharge_cents")
     op.drop_column("businesses", "card_fee_to_customer")
     op.drop_column("businesses", "card_fee_bp")
+    op.drop_column("businesses", "card_fee_enabled")

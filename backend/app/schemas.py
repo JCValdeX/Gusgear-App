@@ -134,6 +134,7 @@ class BusinessOut(Output):
     business_type: str
     phone: str
     address: str
+    card_fee_enabled: bool
     card_fee_bp: int
     card_fee_to_customer: bool
 
@@ -149,6 +150,7 @@ class BusinessUpdate(Input):
     business_type: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
     address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    card_fee_enabled: bool = False
     # Hasta 10 %: más que eso casi seguro es un error al teclear.
     card_fee_bp: Annotated[int, Field(ge=0, le=1000)] = 0
     card_fee_to_customer: bool = False

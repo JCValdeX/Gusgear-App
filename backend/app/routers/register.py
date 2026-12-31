@@ -304,7 +304,7 @@ def pay_order(order_id: uuid.UUID, data: PayIn, access: StaffAccess, db: Db) -> 
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "El pago es menor que el total"
             )
         order.cash_received_cents = received
-    if data.method == PaymentMethod.card:
+    if data.method == PaymentMethod.card and access.business.card_fee_enabled:
         apply_card_fee(order, access.business)
     now = datetime.now(UTC)
     order.payment_method = data.method

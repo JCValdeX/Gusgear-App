@@ -153,6 +153,7 @@ def test_owner_updates_business_but_not_the_slug(ana, tacos):
         "business_type": "Taquería",
         "phone": "55 4123 8910",
         "address": "Av. Álvaro Obregón 142, CDMX",
+        "card_fee_enabled": True,
         "card_fee_bp": 350,
         "card_fee_to_customer": True,
     }

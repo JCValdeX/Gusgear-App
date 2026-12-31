@@ -539,10 +539,10 @@ def test_too_many_ticket_lookups_are_stopped(client):
     assert client.get("/api/tickets/clave-que-no-existe").status_code == 429
 
 
-def set_card_fee(client, url, bp, to_customer):
+def set_card_fee(client, url, bp, to_customer, enabled=True):
     business = client.get(url).json()
     body = {k: business[k] for k in ("name", "currency", "timezone")}
-    body |= {"card_fee_bp": bp, "card_fee_to_customer": to_customer}
+    body |= {"card_fee_enabled": enabled, "card_fee_bp": bp, "card_fee_to_customer": to_customer}
     return client.put(url, json=body)
 
 
@@ -591,3 +591,17 @@ def test_card_fee_absorbed_by_business(ana, caja, url, menu):
         105,
     )
     assert ana.get(f"{url}/dashboard").json()["month_card_fees_cents"] == 105
+
+
+def test_card_fee_switched_off_keeps_percent(ana, caja, url, menu):
+    """Apagado no se cobra comisión, pero el % se queda guardado para cuando se prenda."""
+    business = set_card_fee(ana, url, 350, True, enabled=False).json()
+    assert (business["card_fee_enabled"], business["card_fee_bp"]) == (False, 350)
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["horchata"], "quantity": 1}])
+    paid = caja.post(f"{url}/orders/{order['id']}/pay", json={"method": "card"}).json()
+    assert (paid["total_cents"], paid["card_surcharge_cents"], paid["card_fee_cents"]) == (
+        3000,
+        0,
+        0,
+    )
