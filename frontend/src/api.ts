@@ -16,6 +16,12 @@ export type BusinessSettings = {
   business_type: string
   phone: string
   address: string
+  /** Si se cobra comisión de la terminal. Apagada, el % se guarda pero no se aplica. */
+  card_fee_enabled: boolean
+  /** Comisión de la terminal por pago con tarjeta, en centésimas de por ciento (350 = 3.5 %). */
+  card_fee_bp: number
+  /** Si la comisión se suma a lo que paga el cliente. */
+  card_fee_to_customer: boolean
 }
 export type Business = BusinessSettings & { id: string; slug: string; role: Role }
 export type Member = { user_id: string; name: string; email: string; role: Role }
@@ -83,6 +89,9 @@ export type Order = {
   payment_method: PaymentMethod | null
   paid_at: string | null
   cash_received_cents: number | null
+  /** Tarjeta: lo que se sumó al cliente (ya va en total_cents) y lo que se queda la terminal. */
+  card_surcharge_cents: number
+  card_fee_cents: number
   items: OrderItem[]
 }
 export type OrderInput = {
@@ -97,6 +106,8 @@ export type CashSummary = {
   card_sales_cents: number
   transfer_sales_cents: number
   total_sales_cents: number
+  /** Lo que se quedó la terminal por los pagos con tarjeta. */
+  card_fees_cents: number
   expected_cash_cents: number
   orders_count: number
 }
@@ -184,6 +195,7 @@ export type PublicTicket = {
   payment_method: PaymentMethod
   paid_at: string
   cash_received_cents: number | null
+  card_surcharge_cents: number
   items: { name: string; unit_price_cents: number; quantity: number; note: string }[]
   /** Después de esta fecha el enlace deja de funcionar. */
   expires_at: string

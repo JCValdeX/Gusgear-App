@@ -61,6 +61,7 @@ def read_ticket(token: str, request: Request, db: Db) -> TicketOut:
         payment_method=order.payment_method,
         paid_at=order.paid_at,
         cash_received_cents=order.cash_received_cents,
+        card_surcharge_cents=order.card_surcharge_cents,
         items=[TicketItemOut.model_validate(item) for item in order.items],
         expires_at=ticket_expires_at(order.paid_at),
     )

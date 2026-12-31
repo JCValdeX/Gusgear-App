@@ -255,6 +255,7 @@ def test_summary_and_close_register(caja, ana, url, menu):
         "opening_cash_cents": 50000,
         "cash_sales_cents": 5000,
         "card_sales_cents": 5000,
+        "card_fees_cents": 0,
         "transfer_sales_cents": 5000,
         "total_sales_cents": 15000,
         "expected_cash_cents": 55000,
@@ -536,3 +537,71 @@ def test_too_many_ticket_lookups_are_stopped(client):
     for _ in range(60):
         assert client.get("/api/tickets/clave-que-no-existe").status_code == 404
     assert client.get("/api/tickets/clave-que-no-existe").status_code == 429
+
+
+def set_card_fee(client, url, bp, to_customer, enabled=True):
+    business = client.get(url).json()
+    body = {k: business[k] for k in ("name", "currency", "timezone")}
+    body |= {"card_fee_enabled": enabled, "card_fee_bp": bp, "card_fee_to_customer": to_customer}
+    return client.put(url, json=body)
+
+
+def test_card_fee_charged_to_customer(ana, caja, url, menu):
+    """3.5 % pagado por el cliente: $80 → $82.80, y la terminal se queda 3.5 % de eso."""
+    assert set_card_fee(caja, url, 350, True).status_code == 403  # solo el dueño
+    assert set_card_fee(ana, url, 1001, True).status_code == 422  # más de 10 %
+    assert set_card_fee(ana, url, 350, True).json()["card_fee_bp"] == 350
+    open_register(caja, url)
+    items = [
+        {"product_id": menu["pastor"], "quantity": 2},
+        {"product_id": menu["horchata"], "quantity": 1},
+    ]
+    card = new_order(caja, url, items)
+    paid = caja.post(f"{url}/orders/{card['id']}/pay", json={"method": "card"}).json()
+    assert (paid["total_cents"], paid["card_surcharge_cents"], paid["card_fee_cents"]) == (
+        8280,
+        280,
+        290,
+    )
+    # En efectivo no cambia nada.
+    cash = new_order(caja, url, items)
+    paid = caja.post(f"{url}/orders/{cash['id']}/pay", json={"method": "cash"}).json()
+    assert (paid["total_cents"], paid["card_surcharge_cents"], paid["card_fee_cents"]) == (
+        8000,
+        0,
+        0,
+    )
+
+    summary = caja.get(f"{url}/register/summary").json()
+    assert (summary["card_sales_cents"], summary["card_fees_cents"]) == (8280, 290)
+    assert summary["total_sales_cents"] == 16280
+    link = caja.post(f"{url}/orders/{card['id']}/ticket-link").json()["url"]
+    ticket = caja.get("/api/tickets/" + link.rsplit("/", 1)[1]).json()
+    assert (ticket["total_cents"], ticket["card_surcharge_cents"]) == (8280, 280)
+
+
+def test_card_fee_absorbed_by_business(ana, caja, url, menu):
+    set_card_fee(ana, url, 350, False)
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["horchata"], "quantity": 1}])
+    paid = caja.post(f"{url}/orders/{order['id']}/pay", json={"method": "card"}).json()
+    assert (paid["total_cents"], paid["card_surcharge_cents"], paid["card_fee_cents"]) == (
+        3000,
+        0,
+        105,
+    )
+    assert ana.get(f"{url}/dashboard").json()["month_card_fees_cents"] == 105
+
+
+def test_card_fee_switched_off_keeps_percent(ana, caja, url, menu):
+    """Apagado no se cobra comisión, pero el % se queda guardado para cuando se prenda."""
+    business = set_card_fee(ana, url, 350, True, enabled=False).json()
+    assert (business["card_fee_enabled"], business["card_fee_bp"]) == (False, 350)
+    open_register(caja, url)
+    order = new_order(caja, url, [{"product_id": menu["horchata"], "quantity": 1}])
+    paid = caja.post(f"{url}/orders/{order['id']}/pay", json={"method": "card"}).json()
+    assert (paid["total_cents"], paid["card_surcharge_cents"], paid["card_fee_cents"]) == (
+        3000,
+        0,
+        0,
+    )

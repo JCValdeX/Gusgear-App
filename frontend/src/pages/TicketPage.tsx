@@ -173,6 +173,14 @@ function Receipt({ ticket }: { ticket: PublicTicket }) {
                     </span>
                   </li>
                 ))}
+                {ticket.card_surcharge_cents > 0 && (
+                  <li className="flex justify-between gap-3 text-sm text-muted">
+                    <span>Comisión por tarjeta</span>
+                    <span className="shrink-0 tabular-nums">
+                      {money(ticket.card_surcharge_cents)}
+                    </span>
+                  </li>
+                )}
               </ul>
 
               <div className="space-y-1 border-t border-dashed border-line pt-3">

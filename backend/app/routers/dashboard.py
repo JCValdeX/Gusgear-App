@@ -110,6 +110,9 @@ def dashboard(access: ManagerAccess, db: Db) -> DashboardOut:
             month_end,
         )
     )
+    card_fees = db.scalar(
+        sales.paid(select(func.coalesce(func.sum(Order.card_fee_cents), 0)), month_start, month_end)
+    )
     hour = func.extract("hour", sales.local)
     hours = db.execute(
         sales.paid(
@@ -150,6 +153,7 @@ def dashboard(access: ManagerAccess, db: Db) -> DashboardOut:
         unavailable_products=products[1],
         top_products=[TopProduct(name=n, quantity=q) for n, q in top],
         payments=[PaymentTotal(method=m, sales_cents=s) for m, s in payments],
+        month_card_fees_cents=card_fees,
         hours=[HourSales(hour=int(h), sales_cents=s) for h, s in hours],
         recent_cuts=[cut_out(c, summaries[c.id]) for c in cuts],
     )
