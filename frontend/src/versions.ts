@@ -9,6 +9,14 @@
  */
 export const VERSIONS = [
   {
+    version: '1.7.0',
+    date: '2026-12-31',
+    changes: [
+      'El detalle de cada corte de caja trae un mini resumen del turno: pedidos atendidos, ticket promedio, tiempo por pedido, aquí vs para llevar, productos vendidos y la hora más fuerte.',
+      'También muestra cómo te pagaron, las ventas por hora, lo más vendido y el dinero del turno, renglón por renglón.',
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-31',
     changes: [

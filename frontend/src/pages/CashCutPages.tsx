@@ -19,6 +19,7 @@ import {
   formatMoney,
 } from '../ui.tsx'
 import { businessKey, useBusiness } from './BusinessPage.tsx'
+import { CutInsights } from './CutInsights.tsx'
 import { PRIMARY_LINK, SECONDARY_LINK } from './MenuPage.tsx'
 import { parsePrice } from './ProductPage.tsx'
 import { formatTime, MoneyInput, OrderCard, Pill, useRefreshRegister } from './RegisterPage.tsx'
@@ -359,7 +360,7 @@ export function CashCutsPage() {
                         {money(cut.card_sales_cents)} · Transferencia:{' '}
                         {money(cut.transfer_sales_cents)}
                         {cut.card_fees_cents > 0 &&
-                          ` · Comisión terminal: −${money(cut.card_fees_cents)}`}
+                          ` · Comisión terminal: −\u2060${money(cut.card_fees_cents)}`}
                       </p>
                       <p>
                         {cut.orders_count} {cut.orders_count === 1 ? 'pedido' : 'pedidos'}
@@ -482,10 +483,10 @@ export function CashCutDetailPage() {
             {money(cut.total_sales_cents)}
           </p>
         </div>
-        <p className="min-w-0 flex-1 text-sm text-muted">
+        <p className="order-last min-w-0 basis-full text-sm text-muted sm:order-none sm:basis-0 sm:flex-1">
           Efectivo: {money(cut.cash_sales_cents)} · Tarjeta: {money(cut.card_sales_cents)} ·
           Transferencia: {money(cut.transfer_sales_cents)}
-          {cut.card_fees_cents > 0 && ` · Comisión terminal: −${money(cut.card_fees_cents)}`}
+          {cut.card_fees_cents > 0 && ` · Comisión terminal: −\u2060${money(cut.card_fees_cents)}`}
           <br />
           Esperado en caja: {money(cut.expected_cash_cents)} · Contado:{' '}
           {money(cut.counted_cash_cents)}
@@ -493,6 +494,10 @@ export function CashCutDetailPage() {
         <DifferencePill cents={cut.difference_cents} money={money} />
       </section>
       {cut.notes && <p className="rounded-xl bg-sand px-4 py-3 text-sm">“{cut.notes}”</p>}
+
+      <CutInsights cut={cut} orders={orders} business={business} />
+
+      <h2 className="pt-2 font-display text-xl font-semibold">Pedidos del turno</h2>
 
       <FilterTabs label="Filtrar pedidos" tabs={tabs} value={filter} onChange={setFilter} />
 
